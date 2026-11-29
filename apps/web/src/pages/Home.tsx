@@ -246,11 +246,11 @@ export default function Home({ notes }: { notes?: { voice: string; llm: string }
           </Link>
         </div>
 
-        <div className="grid gap-2.5">
+        <div className="flex flex-col gap-2.5 w-full min-w-0">
           {REMEDIES.map((r) => (
             <div
               key={r.id}
-              className="rounded-2xl bg-white p-3.5 shadow-sm border border-slate-100 transition hover:shadow-md"
+              className="rounded-2xl bg-white p-3.5 shadow-sm border border-slate-100 transition hover:shadow-md w-full min-w-0 box-border overflow-hidden"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0 flex-1">
@@ -286,28 +286,29 @@ export default function Home({ notes }: { notes?: { voice: string; llm: string }
       </section>
 
       {/* "What's Troubling You?" Symptom Cards */}
-      <section className="mt-5 px-3.5" aria-label="Common concerns">
+      <section className="mt-5 w-full box-border overflow-hidden" aria-label="Common concerns" style={{ paddingLeft: '14px', paddingRight: '14px' }}>
         <h2 className="text-base font-black text-ink">What's troubling you today?</h2>
         <p className="text-[11px] text-muted">Tap any symptom to start immediate AI voice consultation</p>
 
-        <div className="mt-2.5 grid gap-2">
+        <div className="mt-2.5 flex flex-col gap-2" style={{ width: '100%', boxSizing: 'border-box' }}>
           {CONDITIONS.map(({ icon: I, title, tag, desc, say: s }) => (
             <Link
               key={title}
               to={say(s)}
+              style={{ boxSizing: 'border-box', width: '100%', maxWidth: '100%', overflow: 'hidden' }}
               className="flex items-center gap-3 rounded-2xl bg-white p-3 shadow-sm border border-slate-100 hover:border-primary/40 hover:shadow-md transition active:scale-[0.99]"
             >
               <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-primary">
                 <I size={20} />
               </span>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5">
-                  <p className="font-bold text-xs text-ink truncate">{title}</p>
-                  <span className="rounded-full bg-slate-100 px-1.5 py-0.2 text-[8px] font-bold text-slate-500 shrink-0">
+              <div style={{ minWidth: 0, flex: 1, overflow: 'hidden' }}>
+                <div className="flex items-center gap-1.5 mb-0.5" style={{ flexWrap: 'wrap' }}>
+                  <p className="font-bold text-xs text-ink" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '60%' }}>{title}</p>
+                  <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[8px] font-bold text-slate-500 shrink-0">
                     {tag}
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-500 truncate">{desc}</p>
+                <p className="text-[11px] text-slate-500 mt-0" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{desc}</p>
               </div>
               <ChevronRight size={16} className="text-slate-400 shrink-0" />
             </Link>
@@ -316,42 +317,44 @@ export default function Home({ notes }: { notes?: { voice: string; llm: string }
       </section>
 
       {/* Emergency 112 Direct Handoff Banner */}
-      <div className="mx-3.5 mt-5">
+      <div className="px-3.5 mt-5 w-full box-border">
         <Link
           to="/talk?sos=1"
-          className="flex items-center justify-between rounded-2xl bg-gradient-to-r from-red-600 to-rose-700 p-3.5 font-bold text-white shadow-md active:scale-[0.99] transition"
+          className="flex items-center justify-between rounded-2xl bg-gradient-to-r from-red-600 to-rose-700 p-3.5 font-bold text-white shadow-md active:scale-[0.99] transition w-full min-w-0 box-border overflow-hidden"
         >
-          <div className="flex items-center gap-2.5">
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-white/20 backdrop-blur">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/20 backdrop-blur">
               <Siren size={18} className="animate-bounce" />
             </span>
-            <div>
-              <p className="text-[9px] uppercase tracking-wider text-red-200 font-extrabold">Emergency SOS</p>
-              <p className="text-xs font-black">Accident / Severe Emergency (112 Handoff)</p>
+            <div className="min-w-0 flex-1">
+              <p className="text-[9px] uppercase tracking-wider text-red-200 font-extrabold truncate">Emergency SOS</p>
+              <p className="text-xs font-black truncate">Accident / Severe Emergency (112)</p>
             </div>
           </div>
-          <PhoneCall size={18} className="shrink-0" />
+          <PhoneCall size={18} className="shrink-0 ml-2" />
         </Link>
       </div>
 
       {/* Safety & Clinical Governance Footer Card */}
-      <section className="mx-3.5 mt-5 rounded-2xl bg-white p-3.5 text-xs shadow-sm border border-slate-100 text-slate-600" aria-label="Safety">
-        <p className="flex items-center gap-1.5 font-bold text-xs text-ink">
-          <HeartPulse size={14} className="text-primary" /> ArogyaAI Clinical Safety Guarantee
-        </p>
-        <ul className="mt-1.5 space-y-1 list-disc pl-4 text-[11px] text-slate-500">
-          <li>Guidance & triage only — never acts as an independent prescribing physician.</li>
-          <li>Red-flag warning signs trigger instant 112 emergency calling handoff.</li>
-          <li>Doctor home visits & clinic routes powered by verified professional directories.</li>
-        </ul>
-        <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[10px]">
-          <span>Portals:</span>
-          <div className="flex gap-2.5 font-bold text-primary">
-            <Link to="/doctor" className="underline">Doctor Portal</Link>
-            <Link to="/admin" className="underline">Admin & Analytics</Link>
+      <div className="px-3.5 mt-5 w-full box-border">
+        <section className="rounded-2xl bg-white p-3.5 text-xs shadow-sm border border-slate-100 text-slate-600 w-full min-w-0 box-border overflow-hidden" aria-label="Safety">
+          <p className="flex items-center gap-1.5 font-bold text-xs text-ink">
+            <HeartPulse size={14} className="text-primary" /> ArogyaAI Clinical Safety Guarantee
+          </p>
+          <ul className="mt-1.5 space-y-1 list-disc pl-4 text-[11px] text-slate-500">
+            <li>Guidance & triage only — never acts as an independent prescribing physician.</li>
+            <li>Red-flag warning signs trigger instant 112 emergency calling handoff.</li>
+            <li>Doctor home visits & clinic routes powered by verified professional directories.</li>
+          </ul>
+          <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[10px]">
+            <span>Portals:</span>
+            <div className="flex gap-2.5 font-bold text-primary">
+              <Link to="/doctor" className="underline">Doctor Portal</Link>
+              <Link to="/admin" className="underline">Admin & Analytics</Link>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </div>
     </div>
   );
 }
