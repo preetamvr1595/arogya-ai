@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     groq_api_key: str = ""
     groq_model: str = "qwen/qwen3.8-27b"
 
+    # Tavily AI — Real-time Web Search
+    tavily_api_key: str = ""
+
     google_maps_api_key: str = ""
     jwt_secret: str = "development-only-change-me"
     admin_pin: str = "2026"

@@ -1,20 +1,39 @@
 services:
   db:
     image: postgres:16-alpine
-    environment: { POSTGRES_USER: arogya, POSTGRES_PASSWORD: arogya, POSTGRES_DB: arogyaai }
-    volumes: [pgdata:/var/lib/postgresql/data]
-    healthcheck: { test: ["CMD-SHELL", "pg_isready -U arogya"], interval: 3s, retries: 20 }
+    environment:
+      POSTGRES_USER: arogya
+      POSTGRES_PASSWORD: arogya
+      POSTGRES_DB: arogyaai
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U arogya"]
+      interval: 3s
+      retries: 20
   redis:
     image: redis:7-alpine
   api:
     build: ./backend
-    env_file: [{ path: .env, required: false }]
+    env_file:
+      - path: .env
+        required: false
     environment:
       DATABASE_URL: postgresql+psycopg2://arogya:arogya@db:5432/arogyaai
       REDIS_URL: redis://redis:6379/0
-    depends_on: { db: { condition: service_healthy }, redis: { condition: service_started } }
+      DEMO_MODE: "true"
+      CORS_ORIGINS: "*"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
   web:
     build: ./frontend
-    ports: ["8080:80"]
-    depends_on: [api]
-volumes: { pgdata: {} }
+    ports:
+      - "3000:80"
+      - "8080:80"
+    depends_on:
+      - api
+volumes:
+  pgdata: {}

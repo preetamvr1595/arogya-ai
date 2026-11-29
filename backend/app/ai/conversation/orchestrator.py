@@ -131,8 +131,20 @@ def _resp(state, text, lang, urgency, action=None, guidance=None, engine="demo",
                         safety_reasons=reasons or [], user_translation=user_translation, audio_base64=audio_base64)
 
 
-async def handle_turn(session_id: str, text: str, language_hint: str | None = None) -> TurnResponse:
+async def handle_turn(
+    session_id: str,
+    text: str,
+    language_hint: str | None = None,
+    lat: float | None = None,
+    lng: float | None = None,
+    location_name: str | None = None,
+) -> TurnResponse:
     state = session_store.load(session_id)
+    if lat is not None and lng is not None:
+        state["lat"] = lat
+        state["lng"] = lng
+    if location_name:
+        state["location_name"] = location_name
     lang = _lang(state, text, language_hint)
     state["response_language"] = lang
     state["turns"] += 1
@@ -239,8 +251,18 @@ async def handle_turn(session_id: str, text: str, language_hint: str | None = No
         reply = reply if reply else demo_engine.t("care_options", lang)
     if rec in ("find_clinic", "find_home_visit"):
         mode = "home" if rec == "find_home_visit" else "clinic"
-        action = Action(type="request_location", data={"then": mode})
-        reply = f"{reply} {LOCATION_ASK[lang]}"
+        if state.get("lat") is not None and state.get("lng") is not None:
+            action = Action(type="request_location", data={"then": mode, "already_known": True})
+            loc_label = state.get("location_name") or "your location"
+            if lang == "kn-IN":
+                reply = f"{reply} ನಿಮ್ಮ ಸ್ಥಳದ ({loc_label}) 1 ರಿಂದ 10 ಕಿ.ಮೀ ಒಳಗೆ ಲಭ್ಯವಿರುವ ವೈದ್ಯರು ಮತ್ತು ತುರ್ತು ಆಸ್ಪತ್ರೆಗಳನ್ನು ಹುಡುಕುತ್ತಿದ್ದೇನೆ."
+            elif lang == "hi-IN":
+                reply = f"{reply} आपकी लोकेशन ({loc_label}) के 1 से 10 किमी के दायरे में डॉक्टर और अस्पताल ढूँढ रहा हूँ।"
+            else:
+                reply = f"{reply} Finding verified doctors and 24/7 hospitals within 1-10 km of your location ({loc_label})."
+        else:
+            action = Action(type="request_location", data={"then": mode})
+            reply = f"{reply} {LOCATION_ASK[lang]}"
     if rec == "camera_offer":
         action = Action(type="camera_offer", data={"prompt": reply})
     if rec == "ask_follow_up" and out.warning_signals and not state.get("pending_emergency"):

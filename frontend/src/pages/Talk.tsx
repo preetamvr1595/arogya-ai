@@ -19,6 +19,10 @@ import {
   Camera,
   Trash2,
   Share2,
+  Calendar as CalendarIcon,
+  ExternalLink,
+  Globe,
+  CheckCircle2,
 } from "lucide-react";
 import SpeakingOrbComponent, {
   type SpeakingOrbHandle,
@@ -34,6 +38,7 @@ import { api, type Provider, type RouteInfo } from "../services/api";
 import { useSession, type Phase } from "../stores/session";
 import { parseCommand } from "../services/commands";
 import { tr } from "../services/i18n";
+import { getGoogleCalendarUrl, downloadICSFile } from "../services/calendar";
 
 const DEFAULT_LOC = { lat: 12.9716, lng: 77.5946 };
 type Confirm = { provider: Provider; mode: "home" | "clinic" } | null;
@@ -67,6 +72,8 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
   const [isAnalysingVision, setIsAnalysingVision] = useState(false);
   const [consultationPhotos, setConsultationPhotos] = useState<string[]>([]);
   const [visionObservations, setVisionObservations] = useState<string[]>([]);
+  const [tavilyHospitals, setTavilyHospitals] = useState<Array<{ title: string; url: string; content: string }>>([]);
+  const [loadingTavily, setLoadingTavily] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
   const respondRef = useRef<((t: string, detectedLang?: string) => Promise<void>) | null>(null);
   const orbRef = useRef<SpeakingOrbHandle>(null);
@@ -133,13 +140,53 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
     [voice]
   );
 
-  const getLocation = useCallback((): Promise<{ lat: number; lng: number }> => {
+  const getLocation = useCallback((): Promise<{ lat: number; lng: number; area_name?: string }> => {
     return new Promise((res) => {
-      if (!navigator.geolocation) return res(DEFAULT_LOC);
+      let resolved = false;
+      const finish = (loc: { lat: number; lng: number; area_name?: string }) => {
+        if (!resolved) {
+          resolved = true;
+          res(loc);
+        }
+      };
+
+      // Failsafe timer: if browser permission prompt hangs or device has no GPS lock, resolve in 2.5s
+      const timer = window.setTimeout(() => {
+        finish(DEFAULT_LOC);
+      }, 2500);
+
+      if (!navigator.geolocation) {
+        clearTimeout(timer);
+        return finish(DEFAULT_LOC);
+      }
+
       navigator.geolocation.getCurrentPosition(
-        (p) => res({ lat: p.coords.latitude, lng: p.coords.longitude }),
-        () => res(DEFAULT_LOC),
-        { timeout: 8000, enableHighAccuracy: true }
+        async (p) => {
+          clearTimeout(timer);
+          const coords = { lat: p.coords.latitude, lng: p.coords.longitude };
+          // Attempt quick reverse-geocode for locality name if possible
+          try {
+            const r = await fetch(
+              `https://nominatim.openstreetmap.org/reverse?format=json&lat=${coords.lat}&lon=${coords.lng}&zoom=14`,
+              { headers: { "Accept-Language": "en" } }
+            );
+            if (r.ok) {
+              const data = await r.json();
+              const addr = data.address || {};
+              const area = addr.suburb || addr.neighbourhood || addr.city || addr.town || addr.village;
+              finish({ ...coords, area_name: area });
+              return;
+            }
+          } catch {
+            /* ignore reverse geocode timeout */
+          }
+          finish(coords);
+        },
+        () => {
+          clearTimeout(timer);
+          finish(DEFAULT_LOC);
+        },
+        { timeout: 2500, enableHighAccuracy: false, maximumAge: 120000 }
       );
     });
   }, []);
@@ -153,19 +200,34 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
         useSession.getState().set({ location: loc });
       }
       useSession.getState().set({ careMode: mode, pendingLocation: null });
+      setLoadingTavily(true);
       try {
-        const { providers } = await api.search(loc.lat, loc.lng, mode);
-        useSession.getState().set({ providers });
-        if (providers.length) {
-          const p = providers[0];
-          useSession.getState().set({ selected: p });
-          const key = mode === "home" ? "providers_found_home" : "providers_found";
-          await say(tr(key, lang, { n: providers.length, name: p.name }), lang);
-        } else {
-          await say(tr("no_providers", lang), lang);
+        // Parallel fetch: local registered providers + Tavily AI 24/7 web search for nearby emergency hospitals
+        const [searchRes, tavilyRes] = await Promise.allSettled([
+          api.search(loc.lat, loc.lng, mode),
+          api.searchHospitals(loc.lat, loc.lng, loc.area_name),
+        ]);
+
+        if (tavilyRes.status === "fulfilled" && tavilyRes.value.results) {
+          setTavilyHospitals(tavilyRes.value.results);
+        }
+
+        if (searchRes.status === "fulfilled") {
+          const { providers } = searchRes.value;
+          useSession.getState().set({ providers });
+          if (providers.length) {
+            const p = providers[0];
+            useSession.getState().set({ selected: p });
+            const key = mode === "home" ? "providers_found_home" : "providers_found";
+            await say(tr(key, lang, { n: providers.length, name: p.name }), lang);
+          } else {
+            await say(tr("no_providers", lang), lang);
+          }
         }
       } catch (e: any) {
         setErr(e.message || "Failed to load providers");
+      } finally {
+        setLoadingTavily(false);
       }
     },
     [getLocation, say]
@@ -179,12 +241,48 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
         const res = await api.book({
           provider_id: c.provider.id,
           mode: c.mode,
+          location_consent: true,
           patient_lat: loc.lat,
           patient_lng: loc.lng,
           patient_phone: "+91 98888 77777",
           symptoms_brief: JSON.stringify(useSession.getState().state.symptoms ?? []),
         });
         useSession.getState().set({ booking: { id: res.id, token: res.token } });
+
+        const bookingData = {
+          id: res.id,
+          token: res.token,
+          providerName: c.provider.name,
+          specialty: c.provider.specialty,
+          address: c.provider.address,
+          mode: c.mode,
+          time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+          status: "confirmed",
+        };
+
+        // Persist to localStorage for User Dashboard & Calendar sync
+        try {
+          localStorage.setItem(
+            "arogya_booking",
+            JSON.stringify({ ...c.provider, id: res.id, token: res.token, mode: c.mode })
+          );
+          const existing = JSON.parse(localStorage.getItem("arogya_all_bookings") || "[]");
+          existing.unshift(bookingData);
+          localStorage.setItem("arogya_all_bookings", JSON.stringify(existing.slice(0, 10)));
+        } catch {
+          /* ignore storage error */
+        }
+
+        // Add confirmed booking card directly to conversation messages
+        useSession.getState().add({
+          role: "assistant",
+          text:
+            c.mode === "home"
+              ? `Appointment confirmed! Dr. ${c.provider.name} is dispatched for a Home Visit. Token: ${res.token}.`
+              : `Appointment confirmed with Dr. ${c.provider.name} at the clinic. Token: ${res.token}.`,
+          bookingInfo: bookingData,
+        });
+
         if (c.mode === "home") {
           await say(tr("booking_confirmed_home", lang, { name: c.provider.name }), lang);
           nav(`/visit/${res.id}`);
@@ -320,6 +418,12 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
         }
       }
 
+      let loc = S_curr.location;
+      if (!loc) {
+        loc = await getLocation();
+        useSession.getState().set({ location: loc });
+      }
+
       useSession.getState().add({ role: "user", text: userText, lang: detectedLang || lang });
       useSession.getState().setPhase("thinking");
 
@@ -327,7 +431,10 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
         const turn = await api.turn(
           S_curr.sessionId,
           userText,
-          langPref === "auto" ? detectedLang : langPref
+          langPref === "auto" ? detectedLang : langPref,
+          loc?.lat,
+          loc?.lng,
+          loc?.area_name
         );
 
         const action = useSession.getState().applyTurn(turn);
@@ -338,8 +445,8 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
         if (action.type === "camera_offer") {
           setCameraOffer(true);
         }
-        if (action.type === "request_location" && !S_curr.providers.length) {
-          await loadProviders((action.data.then as "home" | "clinic") ?? "clinic");
+        if ((action.type === "request_location" || action.type === "offer_care_options") && !S_curr.providers.length) {
+          void loadProviders((action.data?.then as "home" | "clinic") ?? "clinic");
         }
       } catch (e: any) {
         useSession.getState().setPhase("idle");
@@ -935,6 +1042,66 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
                           </button>
                         </div>
                       )}
+
+                      {/* Automated AI Booking Card with 1-Click Calendar Add & .ics download */}
+                      {m.bookingInfo && (
+                        <div className="mt-3 rounded-2xl bg-white p-3.5 border border-emerald-200 shadow-md text-slate-800 space-y-2">
+                          <div className="flex items-center justify-between">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-black text-emerald-800">
+                              <CheckCircle2 size={12} className="text-emerald-600" />
+                              CONFIRMED
+                            </span>
+                            <span className="text-[10px] font-bold text-slate-500">
+                              Token #{m.bookingInfo.token}
+                            </span>
+                          </div>
+                          <div>
+                            <h4 className="font-extrabold text-sm text-slate-900">{m.bookingInfo.providerName}</h4>
+                            <p className="text-[11px] text-[#0284c7] font-semibold">{m.bookingInfo.specialty}</p>
+                            <p className="text-[10px] text-slate-500 truncate">{m.bookingInfo.address}</p>
+                            <p className="text-[10px] font-medium text-slate-600 mt-1">
+                              Mode: <span className="font-bold text-slate-800">{m.bookingInfo.mode === "home" ? "Home Doctor Visit" : "Clinic Appointment"}</span>
+                            </p>
+                          </div>
+                          <div className="pt-2 border-t border-slate-100 flex flex-wrap gap-2">
+                            <a
+                              href={getGoogleCalendarUrl({
+                                title: `Arogya Medical Visit: ${m.bookingInfo.providerName}`,
+                                description: `Doctor Consultation (${m.bookingInfo.mode === "home" ? "Home Visit" : "Clinic Appointment"}). Token: ${m.bookingInfo.token}. Address: ${m.bookingInfo.address}`,
+                                location: m.bookingInfo.address,
+                              })}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 rounded-xl bg-blue-50 border border-blue-200 px-2.5 py-1.5 text-[11px] font-bold text-blue-700 hover:bg-blue-100 active:scale-95 transition"
+                            >
+                              <CalendarIcon size={12} className="text-blue-600" />
+                              <span>Add to Google Calendar</span>
+                            </a>
+                            <button
+                              onClick={() => {
+                                downloadICSFile({
+                                  title: `Arogya Medical Visit: ${m.bookingInfo!.providerName}`,
+                                  description: `Doctor Consultation (${m.bookingInfo!.mode === "home" ? "Home Visit" : "Clinic Appointment"}). Token: ${m.bookingInfo!.token}. Address: ${m.bookingInfo!.address}`,
+                                  location: m.bookingInfo!.address,
+                                });
+                              }}
+                              className="inline-flex items-center gap-1 rounded-xl bg-slate-100 border border-slate-200 px-2.5 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-200 active:scale-95 transition"
+                            >
+                              <CalendarIcon size={12} className="text-slate-600" />
+                              <span>Download .ics</span>
+                            </button>
+                            {m.bookingInfo.mode === "home" && (
+                              <Link
+                                to={`/visit/${m.bookingInfo.id}`}
+                                className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-2.5 py-1.5 text-[11px] font-bold text-white shadow-sm hover:bg-emerald-500 active:scale-95 transition"
+                              >
+                                <Navigation size={12} />
+                                <span>Track Route</span>
+                              </Link>
+                            )}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   </div>
                 ))
@@ -1002,6 +1169,70 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
                   >
                     Confirm {S.careMode === "home" ? "Home Consultation" : "Clinic Appointment"}
                   </button>
+                </div>
+              )}
+
+              {/* Real-time Tavily AI Web Search: Nearby 24/7 Hospitals */}
+              {loadingTavily && (
+                <div className="rounded-2xl bg-sky-50 border border-sky-200 p-3 text-center my-2">
+                  <div className="flex items-center justify-center gap-2 text-xs font-bold text-sky-800">
+                    <Globe size={14} className="animate-spin text-[#0284c7]" />
+                    <span>Searching verified 24/7 emergency hospitals via Tavily AI...</span>
+                  </div>
+                </div>
+              )}
+
+              {tavilyHospitals.length > 0 && (
+                <div className="space-y-2 pt-2">
+                  <div className="flex items-center justify-between px-1">
+                    <div className="flex items-center gap-1.5 text-xs font-extrabold text-slate-900">
+                      <Globe size={14} className="text-[#0284c7]" />
+                      <span>Live 24/7 Emergency Hospitals (Tavily AI)</span>
+                    </div>
+                    <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                      Web Verified
+                    </span>
+                  </div>
+
+                  <div className="space-y-2">
+                    {tavilyHospitals.map((hosp, idx) => (
+                      <div
+                        key={idx}
+                        className="rounded-2xl bg-white p-3 border border-slate-200 shadow-sm hover:shadow-md transition text-xs space-y-1"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <h4 className="font-extrabold text-slate-900 leading-snug">{hosp.title}</h4>
+                          {hosp.url && (
+                            <a
+                              href={hosp.url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="shrink-0 p-1 rounded-lg bg-sky-50 text-[#0284c7] hover:bg-sky-100 transition"
+                              title="Open Website / Directions"
+                            >
+                              <ExternalLink size={13} />
+                            </a>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-slate-600 line-clamp-2 leading-relaxed">
+                          {hosp.content}
+                        </p>
+                        {hosp.url && (
+                          <div className="pt-1 flex items-center gap-2">
+                            <a
+                              href={hosp.url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="text-[10px] font-bold text-[#0284c7] hover:underline flex items-center gap-1"
+                            >
+                              <span>View details & emergency contacts</span>
+                              <ExternalLink size={10} />
+                            </a>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )}
 

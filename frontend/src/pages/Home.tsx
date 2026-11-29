@@ -31,8 +31,9 @@ import {
 } from "lucide-react";
 import Logo from "../components/Logo";
 import { api, type Provider } from "../services/api";
-import { useSession } from "../stores/session";
+import { useSession, type BookingCardData } from "../stores/session";
 import { prefs } from "../services/prefs";
+import { getGoogleCalendarUrl, downloadICSFile } from "../services/calendar";
 
 const say = (s: string) => `/talk?say=${encodeURIComponent(s)}`;
 
@@ -101,6 +102,36 @@ export default function Home({ notes }: { notes?: { voice: string; llm: string }
   const [loadingDocs, setLoadingDocs] = useState<boolean>(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [showNotifications, setShowNotifications] = useState(false);
+  const [activeBookings, setActiveBookings] = useState<BookingCardData[]>([]);
+
+  // Load automated AI bookings from localStorage
+  useEffect(() => {
+    try {
+      const all = JSON.parse(localStorage.getItem("arogya_all_bookings") || "[]");
+      if (all && all.length > 0) {
+        setActiveBookings(all);
+      } else {
+        const single = JSON.parse(localStorage.getItem("arogya_booking") || "null");
+        if (single) {
+          setActiveBookings([
+            {
+              id: single.id,
+              token: single.token || "AR-101",
+              providerName: single.name || "Dr. Rajesh Kumar",
+              specialty: single.specialty || "General Physician",
+              address: single.address || "Bengaluru Clinic",
+              mode: single.mode || "home",
+              time: "Today",
+              status: "confirmed",
+            },
+          ]);
+        }
+      }
+    } catch {
+      /* ignore storage parse */
+    }
+  }, []);
+
   const [notifications, setNotifications] = useState([
     {
       id: "1",
@@ -130,20 +161,39 @@ export default function Home({ notes }: { notes?: { voice: string; llm: string }
 
   const userName = prefs.contact()?.name || "Patient";
 
-  // Request actual live GPS from user browser
+  // Request actual live GPS from user browser with fast, non-blocking fallback
   useEffect(() => {
+    let resolved = false;
+    const finishLoc = (lat: number, lng: number) => {
+      if (!resolved) {
+        resolved = true;
+        setLocActive(true);
+        useSession.getState().set({ location: { lat, lng } });
+        loadNearbyProviders(lat, lng);
+      }
+    };
+
+    // 2.5s failsafe timer so location never hangs on slow GPS / permission
+    const timer = window.setTimeout(() => {
+      if (!resolved) {
+        setLocName("Current Region (Bengaluru)");
+        finishLoc(12.9716, 77.5946);
+      }
+    }, 2500);
+
     if (!navigator.geolocation) {
+      clearTimeout(timer);
       setLocName("GPS unavailable");
-      loadFallbackProviders(12.9716, 77.5946);
+      finishLoc(12.9716, 77.5946);
       return;
     }
 
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
+        clearTimeout(timer);
         const lat = pos.coords.latitude;
         const lng = pos.coords.longitude;
-        setLocActive(true);
-        useSession.getState().set({ location: { lat, lng } });
+        finishLoc(lat, lng);
 
         // Reverse-geocode to get actual live city / district / area name
         try {
@@ -170,28 +220,18 @@ export default function Home({ notes }: { notes?: { voice: string; llm: string }
         } catch {
           setLocName(`Live GPS (${lat.toFixed(2)}°, ${lng.toFixed(2)}°)`);
         }
-
-        // Fetch real verified doctors around user's exact coordinates
-        try {
-          const { providers } = await api.search(lat, lng, "clinic");
-          setNearbyDoctors(providers);
-          useSession.getState().set({ providers });
-        } catch {
-          // ignore
-        } finally {
-          setLoadingDocs(false);
-        }
       },
       (err) => {
+        clearTimeout(timer);
         console.warn("Geolocation permission:", err.message);
-        setLocName("Location access required");
-        loadFallbackProviders(12.9716, 77.5946);
+        setLocName("Bengaluru Region (Default)");
+        finishLoc(12.9716, 77.5946);
       },
-      { timeout: 9000, enableHighAccuracy: true }
+      { timeout: 2500, enableHighAccuracy: false, maximumAge: 120000 }
     );
   }, []);
 
-  const loadFallbackProviders = async (lat: number, lng: number) => {
+  const loadNearbyProviders = async (lat: number, lng: number) => {
     try {
       const { providers } = await api.search(lat, lng, "clinic");
       setNearbyDoctors(providers);
@@ -467,8 +507,87 @@ export default function Home({ notes }: { notes?: { voice: string; llm: string }
         </div>
       </section>
 
-      {/* 4. Active Consultation / Appointment Banner (if scheduled) */}
-      {appt && (
+      {/* 4. Active AI Bookings & Appointments Section (Automated by AI) */}
+      {activeBookings.length > 0 ? (
+        <section className="px-4 mt-5" aria-label="Active Bookings">
+          <div className="flex items-center justify-between mb-2.5">
+            <h2 className="text-sm font-extrabold text-slate-900 tracking-tight flex items-center gap-1.5">
+              <Calendar size={16} className="text-[#1e5fa8]" />
+              <span>Active AI Bookings & Visits</span>
+            </h2>
+            <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
+              {activeBookings.length} Active
+            </span>
+          </div>
+
+          <div className="flex flex-col gap-2.5">
+            {activeBookings.map((b) => (
+              <div
+                key={b.id}
+                className="rounded-2xl bg-white p-3.5 border border-slate-200 shadow-[0_2px_12px_rgba(30,95,168,0.06)] space-y-2.5"
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1.5">
+                    <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                    <span className="text-[10px] font-black uppercase tracking-wider text-emerald-700">
+                      {b.mode === "home" ? "Home Doctor Visit" : "Clinic Appointment"}
+                    </span>
+                  </div>
+                  <span className="text-[10px] font-extrabold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md">
+                    Token #{b.token}
+                  </span>
+                </div>
+
+                <div>
+                  <h3 className="font-extrabold text-sm text-slate-900 leading-snug">{b.providerName}</h3>
+                  <p className="text-[11px] font-semibold text-[#1e5fa8]">{b.specialty}</p>
+                  <p className="text-[10px] text-slate-500 truncate mt-0.5">{b.address}</p>
+                </div>
+
+                <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <a
+                      href={getGoogleCalendarUrl({
+                        title: `Arogya Medical Visit: ${b.providerName}`,
+                        description: `Doctor Consultation (${b.mode === "home" ? "Home Visit" : "Clinic Appointment"}). Token: ${b.token}. Address: ${b.address}`,
+                        location: b.address,
+                      })}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 rounded-xl bg-blue-50 border border-blue-200 px-2.5 py-1 text-[11px] font-bold text-blue-700 hover:bg-blue-100 active:scale-95 transition"
+                    >
+                      <Calendar size={12} className="text-blue-600" />
+                      <span>Google Calendar</span>
+                    </a>
+                    <button
+                      onClick={() => {
+                        downloadICSFile({
+                          title: `Arogya Medical Visit: ${b.providerName}`,
+                          description: `Doctor Consultation (${b.mode === "home" ? "Home Visit" : "Clinic Appointment"}). Token: ${b.token}. Address: ${b.address}`,
+                          location: b.address,
+                        });
+                      }}
+                      className="inline-flex items-center gap-1 rounded-xl bg-slate-100 border border-slate-200 px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-200 active:scale-95 transition"
+                    >
+                      <span>.ics File</span>
+                    </button>
+                  </div>
+
+                  {b.mode === "home" && (
+                    <Link
+                      to={`/visit/${b.id}`}
+                      className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1 text-[11px] font-bold text-white shadow-sm hover:bg-emerald-500 active:scale-95 transition"
+                    >
+                      <span>Track Route</span>
+                      <ChevronRight size={13} />
+                    </Link>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : appt ? (
         <section className="px-4 mt-4" aria-label="Active Consultation">
           <div className="rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-700 p-3.5 text-white shadow-md flex items-center justify-between gap-3">
             <div className="min-w-0 flex-1">
@@ -487,7 +606,7 @@ export default function Home({ notes }: { notes?: { voice: string; llm: string }
             </Link>
           </div>
         </section>
-      )}
+      ) : null}
 
       {/* 5. CareSync "Top Doctors" / "Verified Specialists" Section (REAL DATA from API) */}
       <section id="top-doctors" className="px-4 mt-5" aria-label="Top Doctors">

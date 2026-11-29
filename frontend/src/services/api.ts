@@ -40,9 +40,12 @@ const post = (b: unknown): RequestInit => ({ method: "POST", body: JSON.stringif
 
 export const api = {
   config: () => req<{ gemini: boolean; sarvam: boolean; demo_mode: boolean; notes: { voice: string; llm: string } }>("/config"),
-  turn: (session_id: string, text: string, language_hint?: string) => req<Turn>("/turn", post({ session_id, text, language_hint })),
+  turn: (session_id: string, text: string, language_hint?: string, lat?: number, lng?: number, location_name?: string) =>
+    req<Turn>("/turn", post({ session_id, text, language_hint, lat, lng, location_name })),
   reset: (sid: string) => req(`/sessions/${sid}/reset`, { method: "POST" }),
   search: (lat: number, lng: number, mode: "home" | "clinic") => req<{ providers: Provider[] }>(`/providers/search?lat=${lat}&lng=${lng}&mode=${mode}`),
+  searchHospitals: (lat: number, lng: number, location_name = "", query = "") =>
+    req<{ query: string; answer?: string; results: Array<{ title: string; url: string; content: string; score: number }>; source: string }>("/hospitals/search", post({ lat, lng, location_name, query })),
   route: (a: [number, number], b: [number, number]) => req<RouteInfo>(`/route?from_lat=${a[0]}&from_lng=${a[1]}&to_lat=${b[0]}&to_lng=${b[1]}`),
   book: (b: Record<string, unknown>) => req<{ id: number; status: string; token: string }>("/bookings", post(b)),
   bookingStatus: (id: number, token: string) => req<any>(`/bookings/${id}`, { patientToken: token }),

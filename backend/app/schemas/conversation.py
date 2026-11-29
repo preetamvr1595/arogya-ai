@@ -32,6 +32,9 @@ class TurnRequest(BaseModel):
     text: str
     language_hint: str | None = None  # e.g. kn-IN from the speech engine
     demo_script: bool = False
+    lat: float | None = None
+    lng: float | None = None
+    location_name: str | None = None
 
 
 class Action(BaseModel):

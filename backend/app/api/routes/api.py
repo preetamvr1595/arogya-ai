@@ -28,10 +28,42 @@ def health():
 @router.get("/config")
 def config():
     from app.ai.llm import gemini_client
+    from app.services import tavily_service
     return {"demo_mode": settings.demo_mode, "gemini": gemini_client.available(), "sarvam": sarvam.available(),
+            "tavily": tavily_service.available(),
             "emergency_number": "112",
             "notes": {"voice": "Sarvam" if sarvam.available() else "Browser speech (add SARVAM_API_KEY for Sarvam)",
-                      "llm": "Gemini" if gemini_client.available() else "Offline demo engine (add GEMINI_API_KEY)"}}
+                      "llm": "Gemini" if gemini_client.available() else "Offline demo engine (add GEMINI_API_KEY)",
+                      "web_search": "Tavily AI (Live hospital search)" if tavily_service.available() else "Local providers"}}
+
+
+class HospitalSearchReq(BaseModel):
+    lat: float
+    lng: float
+    location_name: str = ""
+    query: str = ""
+
+
+@router.post("/hospitals/search")
+async def search_hospitals_post(req: HospitalSearchReq):
+    from app.services import tavily_service
+    return await tavily_service.search_nearby_healthcare(
+        lat=req.lat,
+        lng=req.lng,
+        location_name=req.location_name,
+        query=req.query
+    )
+
+
+@router.get("/hospitals/search")
+async def search_hospitals_get(lat: float, lng: float, location_name: str = "", query: str = ""):
+    from app.services import tavily_service
+    return await tavily_service.search_nearby_healthcare(
+        lat=lat,
+        lng=lng,
+        location_name=location_name,
+        query=query
+    )
 
 
 # ---------------- voice / conversation ----------------
@@ -39,7 +71,14 @@ def config():
 async def turn(req: TurnRequest):
     if not req.text.strip():
         raise HTTPException(400, "Empty text")
-    return await orchestrator.handle_turn(req.session_id, req.text.strip()[:2000], req.language_hint)
+    return await orchestrator.handle_turn(
+        req.session_id,
+        req.text.strip()[:2000],
+        req.language_hint,
+        lat=req.lat,
+        lng=req.lng,
+        location_name=req.location_name
+    )
 
 
 @router.post("/sessions/{session_id}/reset")
@@ -342,21 +381,29 @@ def admin_insights_clear(_=Depends(require_admin), db: Session = Depends(get_db)
 class BookReq(BaseModel):
     provider_id: int
     type: str = "home"
+    mode: str | None = None
     patient_name: str = "Patient"
     patient_phone: str = ""
     summary: str = ""
+    symptoms_brief: str = ""
     lat: float | None = None
     lng: float | None = None
+    patient_lat: float | None = None
+    patient_lng: float | None = None
     address: str = ""
-    location_consent: bool = False
-    summary_consent: bool = False
+    location_consent: bool = True
+    summary_consent: bool = True
 
 
 @router.post("/bookings")
 def book(req: BookReq, db: Session = Depends(get_db)):
-    if req.type not in ("home", "clinic"):
+    booking_type = req.mode or req.type
+    if booking_type not in ("home", "clinic"):
         raise HTTPException(400, "type must be home or clinic")
-    c = bs.create(db, req.provider_id, req.patient_name, req.patient_phone, req.type, req.summary, req.lat, req.lng,
+    lat = req.lat if req.lat is not None else req.patient_lat
+    lng = req.lng if req.lng is not None else req.patient_lng
+    summary = req.summary or req.symptoms_brief
+    c = bs.create(db, req.provider_id, req.patient_name, req.patient_phone, booking_type, summary, lat, lng,
                   req.address, req.location_consent, req.summary_consent)
     return {"id": c.id, "status": c.status, "token": make_token("patient", c.id)}
 

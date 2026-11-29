@@ -1,6 +1,17 @@
 import { create } from "zustand";
 import type { Action, Provider, Turn } from "../services/api";
 
+export type BookingCardData = {
+  id: number;
+  token: string;
+  providerName: string;
+  specialty: string;
+  address: string;
+  mode: "home" | "clinic";
+  time: string;
+  status: string;
+};
+
 export type Msg = {
   id: number;
   role: "user" | "assistant";
@@ -9,9 +20,10 @@ export type Msg = {
   image?: string;
   action?: Action;
   translation?: string;
+  bookingInfo?: BookingCardData;
 };
 export type Phase = "idle" | "listening" | "thinking" | "speaking";
-export type Loc = { lat: number; lng: number; demo?: boolean };
+export type Loc = { lat: number; lng: number; area_name?: string; city?: string; demo?: boolean };
 
 type S = {
   sessionId: string;
