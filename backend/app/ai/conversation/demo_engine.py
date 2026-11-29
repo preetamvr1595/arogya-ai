@@ -86,6 +86,11 @@ T = {
         "en-IN": "This sounds like an urgent emergency. We must connect you to emergency response immediately. May I have your permission to connect you to 112 emergency services?",
         "hi-IN": "यह गंभीर आपातकालीन स्थिति लग रही है। क्या मैं तुरंत आपातकालीन सेवा 112 से संपर्क करने की आपकी अनुमति ले सकता हूँ?",
         "kn-IN": "ಇದು ಗಂಭೀರ ತುರ್ತು ಪರಿಸ್ಥಿತಿಯಂತೆ ಕಾಣುತ್ತಿದೆ. ತುರ್ತು ಸೇವೆ 112 ಗೆ ಕರೆ ಮಾಡಲು ನಿಮ್ಮ ಅನುಮತಿ ನೀಡುತ್ತೀರಾ?"
+    },
+    "camera_offer": {
+        "en-IN": "I notice you mentioned a visible concern. Would you like to show me the affected area using your camera?",
+        "hi-IN": "क्या आप कैमरा चालू करके वह प्रभावित हिस्सा दिखाना चाहेंगे?",
+        "kn-IN": "ನೀವು ಕ್ಯಾಮೆರಾ ಬಳಸಿ ಬಾಧಿತ ಜಾಗವನ್ನು ತೋರಿಸಲು ಇಷ್ಟಪಡುತ್ತೀರಾ?"
     }
 }
 
@@ -117,6 +122,11 @@ EMO_PAIN = [r"severe", r"too much", r"cannot bear", r"unbearable", r"tumba novu"
 EMO_CONFUSED = [r"don'?t know", r"not sure", r"confused", r"samajh nahi", r"gottilla", r"ಗೊತ್ತಿಲ್ಲ"]
 REMEDY_PAT = [r"remed(y|ies)", r"home care", r"upchar", r"upay", r"maddu", r"ಮದ್ದು", r"उपाय", r"what can i do", r"tips", r"relief"]
 EMERGENCY_PAT = [r"accident", r"blood", r"bleeding", r"chest pain", r"cannot breathe", r"unconscious", r"stroke", r"fracture", r"heart attack"]
+VISUAL_PAT = [r"\bbite\b", r"\bswelling\b", r"\bswollen\b", r"\brash\b", r"\bcut\b", r"\bwound\b", r"\bburn\b", r"\bbruise\b", r"\bvisible injury\b", r"\binjury\b", r"kaadide", r"sujan", r"baavu", "खुजली", "ಗಾಯ"]
+
+
+def wants_visual(text: str) -> bool:
+    return any(re.search(p, text.lower()) for p in VISUAL_PAT)
 
 
 def wants_home(text: str) -> bool:
@@ -196,6 +206,10 @@ def respond(state: dict, text: str, lang: str) -> LLMOutput:
     # 1. Immediate emergency accident check
     if is_emergency_event(text):
         return out(t("emergency_accident", lang), "emergency_prompt")
+
+    # 1b. Visual symptom inquiry check (wound, bite, swelling, rash)
+    if wants_visual(text) and "camera" not in asked:
+        return out(t("camera_offer", lang), "camera_offer", missing=["camera"])
 
     # 2. User specifically asking for home visit or clinic
     if wants_home(text):

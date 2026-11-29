@@ -229,6 +229,8 @@ async def handle_turn(session_id: str, text: str, language_hint: str | None = No
         mode = "home" if rec == "find_home_visit" else "clinic"
         action = Action(type="request_location", data={"then": mode})
         reply = f"{reply} {LOCATION_ASK[lang]}"
+    if rec == "camera_offer":
+        action = Action(type="camera_offer", data={"prompt": reply})
     if rec == "ask_follow_up" and out.warning_signals and not state.get("pending_emergency"):
         state["urgency"] = triage.URGENT if state["urgency"] != triage.EMERGENCY else state["urgency"]
     return _resp(state, reply, lang, state["urgency"], action, guidance, engine)

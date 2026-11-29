@@ -15,6 +15,14 @@ export type DoctorRequest = {
   id: number; status: string; type: string; patient_name: string; patient_phone: string; summary: string;
   patient_lat: number | null; patient_lng: number | null; patient_address: string; location_hidden_until_accept: boolean; created_at: string;
 };
+export type VisionResult = {
+  observations: string[];
+  image_quality: string;
+  uncertainties: string[];
+  follow_up: string[];
+  assistant_text: string;
+  language: string;
+};
 
 async function req<T>(path: string, opts: RequestInit & { token?: string; patientToken?: string } = {}): Promise<T> {
   const headers: Record<string, string> = { "Content-Type": "application/json", ...(opts.headers as any) };
@@ -47,6 +55,8 @@ export const api = {
     return r.json() as Promise<{ text: string; language: string }>;
   },
   tts: (text: string, language: string) => req<{ audio_base64: string }>("/tts", post({ text, language })),
+  analyzeVision: (session_id: string, image_base64: string, context = "", language = "en-IN") =>
+    req<VisionResult>("/vision/analyze", post({ session_id, image_base64, context, language })),
   register: (b: Record<string, unknown>) => req<{ id: number; message: string }>("/providers/register", post(b)),
   doctorLogin: (registration_number: string, phone: string) => req<{ token: string; provider: Provider }>("/auth/doctor", post({ registration_number, phone })),
   doctorRequests: (token: string) => req<{ provider: Provider; requests: DoctorRequest[] }>("/doctor/requests", { token }),

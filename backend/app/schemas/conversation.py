@@ -35,7 +35,7 @@ class TurnRequest(BaseModel):
 
 class Action(BaseModel):
     type: Literal["none", "request_location", "show_providers", "emergency_prompt",
-                  "emergency_handoff", "show_guidance", "offer_care_options"] = "none"
+                  "emergency_handoff", "show_guidance", "offer_care_options", "camera_offer"] = "none"
     data: dict[str, Any] = Field(default_factory=dict)
 
 

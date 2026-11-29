@@ -1,8 +1,10 @@
 import { useEffect, useRef } from "react";
 import type { Phase } from "../stores/session";
 
+export type OrbState = Phase | "camera" | "analysing" | "searching" | "emergency";
+
 interface ParticleVoiceOrbProps {
-  phase: Phase;
+  phase: OrbState;
   mini?: boolean;
   onClick?: () => void;
 }
@@ -17,8 +19,8 @@ export default function ParticleVoiceOrb({ phase, mini = false, onClick }: Parti
     if (!ctx) return;
 
     let animationFrameId: number;
-    let width = (canvas.width = mini ? 140 : 280);
-    let height = (canvas.height = mini ? 140 : 280);
+    const width = (canvas.width = mini ? 140 : 280);
+    const height = (canvas.height = mini ? 140 : 280);
     const cx = width / 2;
     const cy = height / 2;
     const baseRadius = mini ? 42 : 88;
@@ -43,18 +45,36 @@ export default function ParticleVoiceOrb({ phase, mini = false, onClick }: Parti
     const render = () => {
       ctx.clearRect(0, 0, width, height);
 
-      pulse += phase === "speaking" ? 0.09 : phase === "listening" ? 0.06 : 0.03;
-      const pulseMod = Math.sin(pulse) * (phase === "speaking" ? 14 : phase === "listening" ? 9 : 4);
+      pulse += phase === "speaking" ? 0.09 : phase === "listening" ? 0.06 : phase === "analysing" ? 0.08 : 0.03;
+      const pulseMod = Math.sin(pulse) * (phase === "speaking" ? 14 : phase === "listening" ? 9 : phase === "analysing" ? 6 : 4);
       const currentRadius = baseRadius + pulseMod;
 
-      // Rotation velocity depends on phase
-      const rotSpeed = phase === "thinking" ? 0.035 : phase === "listening" ? 0.018 : 0.008;
+      // Rotation velocity depends on state
+      const rotSpeed = phase === "thinking" || phase === "analysing"
+        ? 0.035
+        : phase === "listening"
+        ? 0.018
+        : phase === "emergency"
+        ? 0.025
+        : 0.008;
       angleX += rotSpeed * 0.7;
       angleY += rotSpeed;
 
       // Ambient radial glow behind particles
       const grad = ctx.createRadialGradient(cx, cy, 5, cx, cy, currentRadius * 1.35);
-      if (phase === "speaking") {
+      if (phase === "emergency") {
+        grad.addColorStop(0, "rgba(239, 68, 68, 0.55)");
+        grad.addColorStop(0.5, "rgba(185, 28, 28, 0.25)");
+        grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+      } else if (phase === "analysing") {
+        grad.addColorStop(0, "rgba(139, 92, 246, 0.6)");
+        grad.addColorStop(0.5, "rgba(6, 182, 212, 0.3)");
+        grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+      } else if (phase === "camera") {
+        grad.addColorStop(0, "rgba(16, 185, 129, 0.55)");
+        grad.addColorStop(0.5, "rgba(6, 182, 212, 0.25)");
+        grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+      } else if (phase === "speaking") {
         grad.addColorStop(0, "rgba(16, 185, 129, 0.45)");
         grad.addColorStop(0.5, "rgba(59, 130, 246, 0.2)");
         grad.addColorStop(1, "rgba(0, 0, 0, 0)");
@@ -78,10 +98,17 @@ export default function ParticleVoiceOrb({ phase, mini = false, onClick }: Parti
 
       // Sort particles by projected depth Z for natural 3D layering
       const projected = particles.map((p) => {
-        p.theta += p.speed * (phase === "thinking" ? 2.5 : 1);
+        p.theta += p.speed * (phase === "thinking" || phase === "analysing" ? 2.5 : 1);
         let x = currentRadius * Math.sin(p.phi) * Math.cos(p.theta);
         let y = currentRadius * Math.sin(p.phi) * Math.sin(p.theta);
         let z = currentRadius * Math.cos(p.phi);
+
+        // In analysing state: particles contract toward concentric shell
+        if (phase === "analysing") {
+          x *= 0.85;
+          y *= 0.85;
+          z *= 0.85;
+        }
 
         // Rotate around Y axis
         const cosY = Math.cos(angleY);
@@ -104,7 +131,7 @@ export default function ParticleVoiceOrb({ phase, mini = false, onClick }: Parti
           py: cy + y2 * scale,
           depth,
           size: p.size * scale,
-          hue: p.hue,
+          hue: phase === "emergency" ? 0 : phase === "analysing" ? 270 : phase === "camera" ? 155 : p.hue,
         };
       });
 
@@ -120,7 +147,11 @@ export default function ParticleVoiceOrb({ phase, mini = false, onClick }: Parti
             const dist = Math.hypot(dx, dy);
             if (dist < 34) {
               const alpha = (1 - dist / 34) * 0.25 * projected[i].depth;
-              ctx.strokeStyle = `rgba(147, 197, 253, ${alpha})`;
+              ctx.strokeStyle = phase === "emergency"
+                ? `rgba(248, 113, 113, ${alpha})`
+                : phase === "analysing"
+                ? `rgba(192, 132, 252, ${alpha})`
+                : `rgba(147, 197, 253, ${alpha})`;
               ctx.beginPath();
               ctx.moveTo(projected[i].px, projected[i].py);
               ctx.lineTo(projected[j].px, projected[j].py);
@@ -142,12 +173,19 @@ export default function ParticleVoiceOrb({ phase, mini = false, onClick }: Parti
       }
       ctx.shadowBlur = 0;
 
-      // Acoustic wave rings when speaking or listening
-      if (phase === "speaking" || phase === "listening") {
-        const ringRadius = currentRadius * (1 + (Math.sin(pulse * 1.8) * 0.15));
+      // Special aperture / wave rings
+      if (phase === "speaking" || phase === "listening" || phase === "analysing" || phase === "camera") {
+        const ringRadius = currentRadius * (1 + Math.sin(pulse * 1.8) * 0.15);
         ctx.beginPath();
         ctx.arc(cx, cy, ringRadius, 0, Math.PI * 2);
-        ctx.strokeStyle = phase === "speaking" ? "rgba(52, 211, 153, 0.45)" : "rgba(56, 189, 248, 0.5)";
+        ctx.strokeStyle =
+          phase === "speaking"
+            ? "rgba(52, 211, 153, 0.45)"
+            : phase === "analysing"
+            ? "rgba(168, 85, 247, 0.6)"
+            : phase === "camera"
+            ? "rgba(16, 185, 129, 0.5)"
+            : "rgba(56, 189, 248, 0.5)";
         ctx.lineWidth = mini ? 1 : 1.8;
         ctx.setLineDash([4, 6]);
         ctx.stroke();

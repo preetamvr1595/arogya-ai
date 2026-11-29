@@ -16,8 +16,12 @@ import {
   RotateCcw,
   Stethoscope,
   Activity,
+  Camera,
+  Trash2,
+  Share2,
 } from "lucide-react";
-import ParticleVoiceOrb from "../components/ParticleVoiceOrb";
+import ParticleVoiceOrb, { type OrbState } from "../components/ParticleVoiceOrb";
+import CameraCaptureModal from "../components/CameraCaptureModal";
 import MapView from "../components/MapView";
 import ProviderCard from "../components/ProviderCard";
 import EmergencyModal from "../components/EmergencyModal";
@@ -45,10 +49,25 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
   const [showEmergency, setShowEmergency] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
   const [showChatDrawer, setShowChatDrawer] = useState(false);
+  const [showCamera, setShowCamera] = useState(false);
+  const [cameraOffer, setCameraOffer] = useState(false);
+  const [isAnalysingVision, setIsAnalysingVision] = useState(false);
+  const [consultationPhotos, setConsultationPhotos] = useState<string[]>([]);
+  const [visionObservations, setVisionObservations] = useState<string[]>([]);
   const endRef = useRef<HTMLDivElement>(null);
   const respondRef = useRef<((t: string) => Promise<void>) | null>(null);
 
-  const phase: Phase = voice.listening ? "listening" : voice.speaking ? "speaking" : S.phase;
+  const orbPhase: OrbState = isAnalysingVision
+    ? "analysing"
+    : showCamera
+    ? "camera"
+    : S.emergency
+    ? "emergency"
+    : voice.listening
+    ? "listening"
+    : voice.speaking
+    ? "speaking"
+    : S.phase;
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -160,12 +179,57 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
     }
   }, []);
 
+  const handlePhotoCaptured = async (base64Image: string) => {
+    setShowCamera(false);
+    setIsAnalysingVision(true);
+    setConsultationPhotos((prev) => [...prev, base64Image]);
+    const S_curr = useSession.getState();
+    const lang = S_curr.language;
+
+    try {
+      const res = await api.analyzeVision(
+        S_curr.sessionId,
+        base64Image,
+        S_curr.messages.map((m) => m.text).join(" "),
+        lang
+      );
+      setVisionObservations(res.observations);
+      setIsAnalysingVision(false);
+      useSession.getState().add({
+        role: "assistant",
+        text: res.assistant_text,
+        lang: res.language,
+      });
+      useSession.getState().setPhase("speaking");
+      await voice.speak(res.assistant_text, res.language);
+      useSession.getState().setPhase("idle");
+    } catch (e: any) {
+      setIsAnalysingVision(false);
+      setErr(e.message || "Vision analysis failed");
+      await say("I couldn't process the image clearly. Please describe what you see.", lang);
+    }
+  };
+
   const respond = useCallback(
     async (userText: string) => {
       if (!userText.trim()) return;
       setErr("");
       const S_curr = useSession.getState();
       const lang = S_curr.language;
+
+      if (cameraOffer) {
+        const cmd = parseCommand(userText);
+        if (cmd?.kind === "yes") {
+          setCameraOffer(false);
+          setShowCamera(true);
+          return;
+        }
+        if (cmd?.kind === "no") {
+          setCameraOffer(false);
+          await say("That's okay. You can continue describing your symptoms by voice.", lang);
+          return;
+        }
+      }
 
       if (confirm) {
         const cmd = parseCommand(userText);
@@ -238,6 +302,9 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
         await voice.speak(turn.assistant_text, turn.language);
         useSession.getState().setPhase("idle");
 
+        if (action.type === "camera_offer") {
+          setCameraOffer(true);
+        }
         if (action.type === "request_location" && !S_curr.providers.length) {
           await loadProviders((action.data.then as "home" | "clinic") ?? "clinic");
         }
@@ -246,7 +313,7 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
         setErr(e.message || "Something went wrong reaching the AI engine.");
       }
     },
-    [confirm, consented, doBooking, langPref, loadProviders, navigateTo, say, voice]
+    [cameraOffer, confirm, consented, doBooking, langPref, loadProviders, navigateTo, say, voice]
   );
 
   useEffect(() => {
@@ -303,7 +370,7 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
         }}
       />
 
-      {/* Top Bar: Dashboard Link (Top Left) + Title (Center) + 3-Dot Button (Top Right) */}
+      {/* Top Bar: Dashboard Link + Camera Quick Action + 3-Dot Button */}
       <header className="relative z-20 flex items-center justify-between px-4 py-3.5 bg-slate-900/60 backdrop-blur-xl border-b border-white/10">
         <Link
           to="/"
@@ -318,132 +385,173 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
           <Logo size={24} />
           <div className="text-center">
             <h1 className="text-sm font-black tracking-tight text-white leading-none">ArogyaAI</h1>
-            <span className="text-[10px] font-bold text-cyan-300">Voice Consultation</span>
+            <span className="text-[10px] font-bold text-cyan-300">Voice & Vision AI</span>
           </div>
         </div>
 
-        {/* 3-Dotted Menu Button in Top Right Corner */}
-        <div className="relative">
+        {/* Right Actions: Camera Button + 3-Dotted Menu */}
+        <div className="flex items-center gap-1.5">
           <button
-            onClick={() => setShowMenu((prev) => !prev)}
-            aria-label="Options Menu"
-            className="grid h-9 w-9 place-items-center rounded-2xl bg-white/10 text-white hover:bg-white/20 active:scale-95 transition border border-white/10"
+            onClick={() => setShowCamera(true)}
+            aria-label="Open Camera"
+            className="grid h-9 w-9 place-items-center rounded-2xl bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 active:scale-95 transition border border-emerald-500/40 shadow-sm"
+            title="Show visible symptom to Arogya"
           >
-            <MoreVertical size={18} />
+            <Camera size={16} />
           </button>
 
-          {/* Dropdown Menu */}
-          {showMenu && (
-            <div className="absolute right-0 mt-2 w-52 rounded-2xl bg-[#0f172a] p-2 text-xs shadow-2xl border border-slate-700/80 z-50 animate-fadeIn">
-              <div className="p-2 border-b border-slate-800">
-                <p className="font-extrabold text-slate-300 text-[10px] uppercase tracking-wider mb-1">
-                  Language Preference
-                </p>
-                <div className="grid grid-cols-2 gap-1">
-                  {(["auto", "kn-IN", "hi-IN", "en-IN"] as LangPref[]).map((l) => (
-                    <button
-                      key={l}
-                      onClick={() => {
-                        setLangPref(l);
-                        setShowMenu(false);
-                      }}
-                      className={`rounded-lg px-2 py-1 text-[11px] font-bold capitalize transition ${
-                        langPref === l ? "bg-cyan-500 text-white" : "text-slate-400 hover:bg-slate-800"
-                      }`}
-                    >
-                      {l === "auto" ? "Auto Detect" : l === "kn-IN" ? "ಕನ್ನಡ" : l === "hi-IN" ? "हिंदी" : "English"}
-                    </button>
-                  ))}
+          <div className="relative">
+            <button
+              onClick={() => setShowMenu((prev) => !prev)}
+              aria-label="Options Menu"
+              className="grid h-9 w-9 place-items-center rounded-2xl bg-white/10 text-white hover:bg-white/20 active:scale-95 transition border border-white/10"
+            >
+              <MoreVertical size={18} />
+            </button>
+
+            {/* Dropdown Menu */}
+            {showMenu && (
+              <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-[#0f172a] p-2 text-xs shadow-2xl border border-slate-700/80 z-50 animate-fadeIn">
+                <div className="p-2 border-b border-slate-800">
+                  <p className="font-extrabold text-slate-300 text-[10px] uppercase tracking-wider mb-1">
+                    Language Preference
+                  </p>
+                  <div className="grid grid-cols-2 gap-1">
+                    {(["auto", "kn-IN", "hi-IN", "en-IN"] as LangPref[]).map((l) => (
+                      <button
+                        key={l}
+                        onClick={() => {
+                          setLangPref(l);
+                          setShowMenu(false);
+                        }}
+                        className={`rounded-lg px-2 py-1 text-[11px] font-bold capitalize transition ${
+                          langPref === l ? "bg-cyan-500 text-white" : "text-slate-400 hover:bg-slate-800"
+                        }`}
+                      >
+                        {l === "auto" ? "Auto Detect" : l === "kn-IN" ? "ಕನ್ನಡ" : l === "hi-IN" ? "हिंदी" : "English"}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="py-1">
+                  <Link
+                    to="/"
+                    onClick={() => setShowMenu(false)}
+                    className="flex items-center gap-2 rounded-xl p-2 font-bold text-slate-200 hover:bg-slate-800"
+                  >
+                    <HomeIcon size={14} className="text-cyan-400" />
+                    <span>Main Healthcare Dashboard</span>
+                  </Link>
+                  <button
+                    onClick={() => {
+                      setShowCamera(true);
+                      setShowMenu(false);
+                    }}
+                    className="flex w-full items-center gap-2 rounded-xl p-2 font-bold text-emerald-300 hover:bg-slate-800"
+                  >
+                    <Camera size={14} className="text-emerald-400" />
+                    <span>Show Camera to Arogya</span>
+                  </button>
+                  <Link
+                    to="/doctor"
+                    onClick={() => setShowMenu(false)}
+                    className="flex items-center gap-2 rounded-xl p-2 font-bold text-slate-300 hover:bg-slate-800"
+                  >
+                    <Stethoscope size={14} className="text-emerald-400" />
+                    <span>Doctor Dashboard</span>
+                  </Link>
+                  <Link
+                    to="/admin"
+                    onClick={() => setShowMenu(false)}
+                    className="flex items-center gap-2 rounded-xl p-2 font-bold text-slate-300 hover:bg-slate-800"
+                  >
+                    <Activity size={14} className="text-indigo-400" />
+                    <span>Admin & Analytics Portal</span>
+                  </Link>
+                  <Link
+                    to="/brief"
+                    onClick={() => setShowMenu(false)}
+                    className="flex items-center gap-2 rounded-xl p-2 font-bold text-slate-300 hover:bg-slate-800"
+                  >
+                    <FileText size={14} className="text-blue-400" />
+                    <span>View Symptom Brief</span>
+                  </Link>
+                  <button
+                    onClick={() => {
+                      useSession.getState().resetAll();
+                      voice.interrupt();
+                      setConsultationPhotos([]);
+                      setVisionObservations([]);
+                      setShowMenu(false);
+                    }}
+                    className="flex w-full items-center gap-2 rounded-xl p-2 font-bold text-rose-400 hover:bg-rose-500/10"
+                  >
+                    <RotateCcw size={14} />
+                    <span>Reset Conversation</span>
+                  </button>
                 </div>
               </div>
-
-              <div className="py-1">
-                <Link
-                  to="/"
-                  onClick={() => setShowMenu(false)}
-                  className="flex items-center gap-2 rounded-xl p-2 font-bold text-slate-200 hover:bg-slate-800"
-                >
-                  <HomeIcon size={14} className="text-cyan-400" />
-                  <span>Main Healthcare Dashboard</span>
-                </Link>
-                <Link
-                  to="/doctor"
-                  onClick={() => setShowMenu(false)}
-                  className="flex items-center gap-2 rounded-xl p-2 font-bold text-slate-300 hover:bg-slate-800"
-                >
-                  <Stethoscope size={14} className="text-emerald-400" />
-                  <span>Doctor Dashboard</span>
-                </Link>
-                <Link
-                  to="/admin"
-                  onClick={() => setShowMenu(false)}
-                  className="flex items-center gap-2 rounded-xl p-2 font-bold text-slate-300 hover:bg-slate-800"
-                >
-                  <Activity size={14} className="text-indigo-400" />
-                  <span>Admin & Analytics Portal</span>
-                </Link>
-                <Link
-                  to="/brief"
-                  onClick={() => setShowMenu(false)}
-                  className="flex items-center gap-2 rounded-xl p-2 font-bold text-slate-300 hover:bg-slate-800"
-                >
-                  <FileText size={14} className="text-blue-400" />
-                  <span>View Symptom Brief</span>
-                </Link>
-                <button
-                  onClick={() => {
-                    useSession.getState().resetAll();
-                    voice.interrupt();
-                    setShowMenu(false);
-                  }}
-                  className="flex w-full items-center gap-2 rounded-xl p-2 font-bold text-rose-400 hover:bg-rose-500/10"
-                >
-                  <RotateCcw size={14} />
-                  <span>Reset Conversation</span>
-                </button>
-              </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </header>
 
       {/* Main Center Stage: 3D Particle Voice Orb + Real-time Status Badge */}
       <main className="relative z-10 flex-1 flex flex-col items-center justify-center px-4 py-2 text-center my-auto">
-        {/* Middle Voice AI Particle Design */}
+        {/* The Particle Voice & Vision Orb */}
         <div className="relative py-2">
-          <ParticleVoiceOrb phase={phase} onClick={toggleMic} />
+          <ParticleVoiceOrb phase={orbPhase} onClick={toggleMic} />
         </div>
 
-        {/* Small Message Displaying: Listening..., Thinking..., Speaking... */}
+        {/* Dynamic Status Message: Listening, Thinking, Speaking, Analysing */}
         <div className="mt-3 flex flex-col items-center gap-2 max-w-sm w-full">
           <div
             className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-black tracking-wide border shadow-lg backdrop-blur-md transition-all ${
-              phase === "listening"
+              orbPhase === "analysing"
+                ? "bg-purple-500/20 text-purple-300 border-purple-400/40 shadow-purple-500/20 animate-pulse"
+                : orbPhase === "camera"
+                ? "bg-emerald-500/20 text-emerald-300 border-emerald-400/40 shadow-emerald-500/20"
+                : orbPhase === "emergency"
+                ? "bg-red-500/20 text-red-300 border-red-500/50 shadow-red-500/30 animate-pulse"
+                : orbPhase === "listening"
                 ? "bg-cyan-500/20 text-cyan-300 border-cyan-400/40 shadow-cyan-500/20 animate-pulse"
-                : phase === "thinking"
+                : orbPhase === "thinking"
                 ? "bg-amber-500/20 text-amber-300 border-amber-400/40 shadow-amber-500/20"
-                : phase === "speaking"
+                : orbPhase === "speaking"
                 ? "bg-emerald-500/20 text-emerald-300 border-emerald-400/40 shadow-emerald-500/20"
                 : "bg-white/10 text-slate-300 border-white/15"
             }`}
           >
             <span
               className={`h-2 w-2 rounded-full ${
-                phase === "listening"
+                orbPhase === "analysing"
+                  ? "bg-purple-400 animate-spin"
+                  : orbPhase === "camera"
+                  ? "bg-emerald-400 animate-ping"
+                  : orbPhase === "emergency"
+                  ? "bg-red-500 animate-ping"
+                  : orbPhase === "listening"
                   ? "bg-cyan-400 animate-ping"
-                  : phase === "thinking"
+                  : orbPhase === "thinking"
                   ? "bg-amber-400 animate-spin"
-                  : phase === "speaking"
+                  : orbPhase === "speaking"
                   ? "bg-emerald-400 animate-bounce"
                   : "bg-slate-400"
               }`}
             />
             <span>
-              {phase === "listening"
+              {orbPhase === "analysing"
+                ? "Analysing what you showed me..."
+                : orbPhase === "camera"
+                ? "Camera Active"
+                : orbPhase === "emergency"
+                ? "Emergency Attention Required"
+                : orbPhase === "listening"
                 ? "Listening..."
-                : phase === "thinking"
+                : orbPhase === "thinking"
                 ? "Thinking..."
-                : phase === "speaking"
+                : orbPhase === "speaking"
                 ? "Speaking..."
                 : "Tap Mic to Speak"}
             </span>
@@ -451,11 +559,15 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
 
           {/* Transcript / Spoken Message Preview */}
           <div className="min-h-[50px] flex items-center justify-center px-2">
-            {phase === "speaking" && lastAssistantMsg ? (
+            {isAnalysingVision ? (
+              <p className="text-xs text-purple-200 animate-pulse">
+                "Checking image quality and clinical observations..."
+              </p>
+            ) : orbPhase === "speaking" && lastAssistantMsg ? (
               <p className="text-xs text-slate-200 line-clamp-3 font-medium bg-slate-900/60 p-2.5 rounded-2xl border border-white/10 backdrop-blur-md">
                 "{lastAssistantMsg.text}"
               </p>
-            ) : phase === "listening" ? (
+            ) : orbPhase === "listening" ? (
               <p className="text-xs text-cyan-200 italic animate-pulse">
                 "Listening in {langPref === "auto" ? "any language" : langPref}..."
               </p>
@@ -465,10 +577,37 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
               </p>
             ) : (
               <p className="text-xs text-slate-400">
-                Speak symptoms in Kannada, Hindi, or English
+                Speak symptoms or tap camera to show visible conditions
               </p>
             )}
           </div>
+
+          {/* Camera Offer Interactive Banner */}
+          {cameraOffer && (
+            <div className="w-full mt-2 rounded-2xl bg-gradient-to-r from-emerald-950/80 to-slate-900/80 p-3 border border-emerald-500/40 text-center animate-fadeIn shadow-lg">
+              <p className="text-xs font-bold text-emerald-200">
+                Arogya noticed a visible symptom.
+              </p>
+              <div className="mt-2 flex items-center justify-center gap-2">
+                <button
+                  onClick={() => {
+                    setCameraOffer(false);
+                    setShowCamera(true);
+                  }}
+                  className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-md active:scale-95 transition"
+                >
+                  <Camera size={14} />
+                  <span>Show Camera</span>
+                </button>
+                <button
+                  onClick={() => setCameraOffer(false)}
+                  className="rounded-xl bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-700"
+                >
+                  Describe by voice
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Error notification if any */}
@@ -479,7 +618,7 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
         )}
       </main>
 
-      {/* Below that: Three Buttons
+      {/* Bottom Controls Bar: 3 Core Buttons
           [ Chat in Left ]  [ Mic On/Off in Middle ]  [ Stop Conversation in Right ] */}
       <footer className="relative z-20 pb-8 pt-4 px-6 bg-gradient-to-t from-[#070e1e] via-[#070e1e]/90 to-transparent">
         <div className="flex items-center justify-center gap-7 max-w-xs mx-auto">
@@ -487,7 +626,7 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
           <button
             onClick={() => setShowChatDrawer(true)}
             aria-label="Open Chat Drawer"
-            className="group flex flex-col items-center gap-1 active:scale-95 transition"
+            className="group flex flex-col items-center gap-1 active:scale-95 transition cursor-pointer"
           >
             <div className="grid h-12 w-12 place-items-center rounded-full bg-slate-800/90 border border-slate-700 text-slate-200 shadow-md group-hover:bg-slate-700 group-hover:text-cyan-300 transition">
               <MessageSquare size={20} />
@@ -499,7 +638,7 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
           <button
             onClick={toggleMic}
             aria-label={voice.listening ? "Turn off Mic" : "Turn on Mic"}
-            className="group relative flex flex-col items-center gap-1 active:scale-90 transition"
+            className="group relative flex flex-col items-center gap-1 active:scale-90 transition cursor-pointer"
           >
             {voice.listening && (
               <span className="absolute -inset-1 rounded-full bg-cyan-400/40 blur-md animate-ping" />
@@ -522,7 +661,7 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
           <button
             onClick={stopConversation}
             aria-label="Stop Conversation"
-            className="group flex flex-col items-center gap-1 active:scale-95 transition"
+            className="group flex flex-col items-center gap-1 active:scale-95 transition cursor-pointer"
           >
             <div className="grid h-12 w-12 place-items-center rounded-full bg-red-950/80 border border-red-500/50 text-red-400 shadow-md group-hover:bg-red-900 group-hover:text-red-200 transition">
               <Square size={18} fill="currentColor" />
@@ -535,23 +674,83 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
       {/* Slide-Up Chat & Care Drawer (revealed when Chat button is clicked) */}
       {showChatDrawer && (
         <div className="fixed inset-0 z-40 bg-black/70 backdrop-blur-sm flex flex-col justify-end animate-fadeIn">
-          <div className="relative bg-[#0d1527] border-t border-slate-700 rounded-t-3xl max-h-[82vh] flex flex-col text-white shadow-2xl">
+          <div className="relative bg-[#0d1527] border-t border-slate-700 rounded-t-3xl max-h-[84vh] flex flex-col text-white shadow-2xl">
             {/* Drawer Header */}
             <div className="flex items-center justify-between p-4 border-b border-slate-800">
               <div className="flex items-center gap-2">
                 <MessageSquare size={18} className="text-cyan-400" />
                 <h3 className="font-extrabold text-sm text-white">Consultation & Care</h3>
               </div>
-              <button
-                onClick={() => setShowChatDrawer(false)}
-                className="grid h-8 w-8 place-items-center rounded-full bg-slate-800 text-slate-300 hover:bg-slate-700"
-              >
-                <X size={16} />
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => {
+                    setShowChatDrawer(false);
+                    setShowCamera(true);
+                  }}
+                  className="flex items-center gap-1 rounded-full bg-emerald-500/20 border border-emerald-500/40 px-2.5 py-1 text-[11px] font-bold text-emerald-300 hover:bg-emerald-500/30"
+                >
+                  <Camera size={13} />
+                  <span>Show Camera</span>
+                </button>
+                <button
+                  onClick={() => setShowChatDrawer(false)}
+                  className="grid h-8 w-8 place-items-center rounded-full bg-slate-800 text-slate-300 hover:bg-slate-700"
+                >
+                  <X size={16} />
+                </button>
+              </div>
             </div>
 
-            {/* Message Feed & Care Cards */}
+            {/* Message Feed, Images & Care Cards */}
             <div className="flex-1 overflow-y-auto p-4 space-y-3">
+              {/* Consultation Photos Thumbnail Strip */}
+              {consultationPhotos.length > 0 && (
+                <div className="rounded-2xl bg-slate-900/80 p-3 border border-slate-800 space-y-2">
+                  <p className="text-[11px] font-bold text-slate-400 flex items-center gap-1">
+                    <Camera size={12} className="text-emerald-400" />
+                    <span>Visual Evidence ({consultationPhotos.length} photo)</span>
+                  </p>
+                  <div className="flex gap-2 overflow-x-auto pb-1">
+                    {consultationPhotos.map((img, idx) => (
+                      <div key={idx} className="relative group shrink-0 rounded-xl overflow-hidden border border-slate-700 w-24 h-24 bg-black">
+                        <img src={img} alt={`Evidence ${idx + 1}`} className="w-full h-full object-cover" />
+                        <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center gap-2 transition">
+                          <button
+                            onClick={() => setConsultationPhotos((prev) => prev.filter((_, i) => i !== idx))}
+                            className="p-1 rounded-md bg-red-600 text-white"
+                            title="Delete Photo"
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="flex items-center justify-between text-[10px] text-slate-400 pt-1 border-t border-slate-800">
+                    <span className="text-emerald-400 font-semibold">Used for this consultation</span>
+                    <span className="text-slate-500">Temporary processing only</span>
+                  </div>
+                </div>
+              )}
+
+              {/* Vision Structured Observations */}
+              {visionObservations.length > 0 && (
+                <div className="rounded-2xl bg-purple-950/40 p-3 text-xs border border-purple-500/40 text-purple-200">
+                  <p className="font-bold flex items-center gap-1.5 text-purple-300">
+                    <Sparkles size={14} /> AI Vision Observations
+                  </p>
+                  <ul className="list-disc pl-4 mt-1 space-y-0.5 text-purple-100/90">
+                    {visionObservations.map((obs, idx) => (
+                      <li key={idx}>{obs}</li>
+                    ))}
+                  </ul>
+                  <p className="text-[10px] text-purple-300/70 mt-1.5 italic">
+                    Note: Observations are supportive screening indicators, not a definitive medical diagnosis.
+                  </p>
+                </div>
+              )}
+
+              {/* Message Feed */}
               {S.messages.length === 0 ? (
                 <p className="text-center text-xs text-slate-400 py-6">
                   No conversation yet. Speak or type below to begin.
@@ -673,6 +872,14 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
             </div>
           </div>
         </div>
+      )}
+
+      {/* Camera Capture Modal Screen */}
+      {showCamera && (
+        <CameraCaptureModal
+          onCapture={handlePhotoCaptured}
+          onClose={() => setShowCamera(false)}
+        />
       )}
 
       {/* Emergency SOS Modal */}
