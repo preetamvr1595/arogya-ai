@@ -111,3 +111,26 @@ html.easy { font-size: 20px; }
 .card-shadow { box-shadow: 0 4px 16px rgba(30, 95, 168, 0.08); }
 @keyframes draw { to { stroke-dashoffset: 0; } }
 .ecg { stroke-dasharray: 400; stroke-dashoffset: 400; animation: draw 1.4s ease-out forwards; }
+
+/* Organic Fluid Wave Header Motion */
+@keyframes wave-motion-1 {
+  0% { transform: scaleY(1) translateY(0); }
+  50% { transform: scaleY(1.22) translateY(-3px); }
+  100% { transform: scaleY(1) translateY(0); }
+}
+
+@keyframes wave-motion-2 {
+  0% { transform: scaleY(1) translateY(0); }
+  50% { transform: scaleY(0.85) translateY(2px); }
+  100% { transform: scaleY(1) translateY(0); }
+}
+
+.wave-layer-1 {
+  animation: wave-motion-1 4.5s ease-in-out infinite;
+  transform-origin: bottom center;
+}
+
+.wave-layer-2 {
+  animation: wave-motion-2 3.2s ease-in-out infinite;
+  transform-origin: bottom center;
+}

@@ -201,7 +201,7 @@ export default function Home({ notes }: { notes?: { voice: string; llm: string }
   return (
     <div className="w-full pb-10 bg-[#f8fafc] text-slate-800 min-h-full select-none">
       {/* 1. CareSync Top Header: Live Location + Profile + Greeting */}
-      <header className="bg-gradient-to-b from-[#1e5fa8] to-[#184e8b] text-white pt-4 pb-6 px-4 rounded-b-[32px] shadow-lg relative overflow-hidden">
+      <header className="bg-gradient-to-b from-[#1e5fa8] via-[#2167b5] to-[#184e8b] text-white pt-4 pb-10 px-4 shadow-lg relative overflow-hidden">
         {/* Subtle decorative background watermarks */}
         <div className="absolute -top-12 -right-12 w-48 h-48 rounded-full bg-white/5 pointer-events-none blur-2xl" />
         <div className="absolute top-1/2 -left-10 w-36 h-36 rounded-full bg-cyan-400/10 pointer-events-none blur-xl" />
@@ -282,6 +282,29 @@ export default function Home({ notes }: { notes?: { voice: string; llm: string }
           >
             <Mic size={17} className="animate-pulse" />
           </button>
+        </div>
+
+        {/* Organic Fluid Cloud Wave with Live Undulating Motion */}
+        <div className="absolute -bottom-0.5 left-0 right-0 w-full overflow-hidden leading-none pointer-events-none z-10">
+          <svg
+            viewBox="0 0 1200 120"
+            preserveAspectRatio="none"
+            className="relative block h-7 w-full text-[#f8fafc]"
+            fill="currentColor"
+          >
+            {/* Layer 1: Translucent background fluid wave */}
+            <path
+              d="M0,0 C150,90 350,-40 500,45 C650,130 900,-30 1200,30 L1200,120 L0,120 Z"
+              fill="rgba(248, 250, 252, 0.45)"
+              className="wave-layer-1"
+            />
+            {/* Layer 2: Main foreground organic wave seamlessly merging into #f8fafc page background */}
+            <path
+              d="M0,25 C180,85 320,10 480,55 C640,100 820,15 980,65 C1080,95 1150,40 1200,50 L1200,120 L0,120 Z"
+              fill="#f8fafc"
+              className="wave-layer-2"
+            />
+          </svg>
         </div>
       </header>
 
