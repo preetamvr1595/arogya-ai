@@ -54,10 +54,10 @@ export default function ArogyaSplash({ onEnter }: ArogyaSplashProps) {
     >
       {/* Top Section: Brand & Note */}
       <header className="flex flex-col items-center gap-3 pt-3 text-center">
-        <div className="flex items-center gap-2">
-          <Logo size={36} />
-          <span className="text-xl font-black tracking-tight bg-gradient-to-r from-white via-cyan-100 to-cyan-400 bg-clip-text text-transparent">
-            ArogyaAI
+        <div className="flex items-center gap-2.5">
+          <Logo size={42} />
+          <span className="text-2xl font-black tracking-tight bg-gradient-to-r from-white via-cyan-100 to-cyan-400 bg-clip-text text-transparent">
+            Arogya<span className="text-cyan-400">Connect</span>
           </span>
         </div>
 

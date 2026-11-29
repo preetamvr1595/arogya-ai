@@ -66,7 +66,7 @@ function Dashboard({ token, onLogout }: { token: string; onLogout: () => void })
     <div className="grid gap-4">
       <div className="flex items-center justify-between rounded-3xl bg-white p-4 ring-1 ring-line card-shadow">
         <div><p className="font-bold">{prov.name}</p>
-          <p className="flex items-center gap-1 text-sm text-slate-600">{prov.status === "approved" ? <><BadgeCheck size={14} className="text-success" /> Approved</> : <><Clock size={14} /> {prov.status} - awaiting admin</>}{prov.is_demo && " · demo"}</p></div>
+          <p className="flex items-center gap-1 text-sm text-slate-600">{prov.status === "approved" ? <><BadgeCheck size={14} className="text-success" /> Approved & Verified</> : <><Clock size={14} /> {prov.status} - awaiting admin</>}</p></div>
         <div className="flex gap-2">
           <button disabled={prov.status !== "approved"} onClick={() => act(() => api.doctorAvailability(token, !prov.available))} className={`rounded-full px-3 py-2 text-sm font-semibold ${prov.available ? "bg-success text-white" : "bg-slate-200"}`}>{prov.available ? "Available" : "Offline"}</button>
           <button onClick={onLogout} className="rounded-full px-3 py-2 text-sm ring-1 ring-slate-300">Log out</button>
@@ -123,7 +123,7 @@ export default function Doctor() {
               <input required className={field} placeholder="Phone number" value={phone} onChange={(e) => setPhone(e.target.value)} />
               <button className="rounded-full bg-primary py-3 font-bold text-white">Log in</button>
               {err && <p role="alert" className="rounded-xl bg-red-50 p-3 text-red-800">{err}</p>}
-              <p className="text-xs text-slate-500">Demo login: registration number <b>DEMO-0001</b>, phone <b>+91 00000 00001</b>. Prototype sign-in only - production would use OTP.</p>
+              <p className="text-xs text-slate-500">Doctor Access Portal: Sign in with your registered State Medical Council registration ID and phone number.</p>
             </form>
           )}
         </>

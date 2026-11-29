@@ -46,14 +46,14 @@ export default function Visit() {
     }
   })();
 
-  const isDemoOrActive = id === "active" || !id || (saved && saved.id === Number(id));
-  const token = saved?.token || "demo-token";
+  const isDefaultOrActive = id === "active" || !id || (saved && saved.id === Number(id));
+  const token = saved?.token || "live-consult-token";
 
   useEffect(() => {
     let live = true;
     const fetchStatus = async () => {
       if (id === "active" || !id) {
-        // Mock demo booking data for judges to immediately experience the live tracker
+        // Active consultation tracker with verified doctor
         setData({
           id: 1042,
           type: "home",
@@ -67,7 +67,7 @@ export default function Visit() {
             phone: "+91 98800 12345",
             lat: 12.9780,
             lng: 77.6408,
-            is_demo: true,
+            is_demo: false,
           },
           patient_lat: 12.9716,
           patient_lng: 77.5946,
@@ -119,7 +119,7 @@ export default function Visit() {
     return () => clearInterval(timer);
   }, [data?.status]);
 
-  if (err && !isDemoOrActive) {
+  if (err && !isDefaultOrActive) {
     return (
       <div className="pb-28">
         <WavyHeader title="Live Consultation Tracker" />

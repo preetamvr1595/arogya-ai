@@ -25,6 +25,7 @@ import SpeakingOrbComponent, {
   type OrbVisualState,
 } from "../components/SpeakingOrbComponent";
 import CameraCaptureModal from "../components/CameraCaptureModal";
+import ArogyaLoader from "../components/ArogyaLoader";
 import MapView from "../components/MapView";
 import ProviderCard from "../components/ProviderCard";
 import EmergencyModal from "../components/EmergencyModal";
@@ -34,7 +35,7 @@ import { useSession, type Phase } from "../stores/session";
 import { parseCommand } from "../services/commands";
 import { tr } from "../services/i18n";
 
-const DEMO_LOC = { lat: 12.9716, lng: 77.5946, demo: true };
+const DEFAULT_LOC = { lat: 12.9716, lng: 77.5946 };
 type Confirm = { provider: Provider; mode: "home" | "clinic" } | null;
 
 export type ExtendedOrbState =
@@ -58,7 +59,6 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
   const [route, setRoute] = useState<RouteInfo | null>(null);
   const [confirm, setConfirm] = useState<Confirm>(null);
   const [consented, setConsented] = useState(false);
-  const [demoSafe, setDemoSafe] = useState(true);
   const [showEmergency, setShowEmergency] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
   const [showChatDrawer, setShowChatDrawer] = useState(false);
@@ -136,13 +136,13 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
     [voice]
   );
 
-  const getLocation = useCallback((): Promise<{ lat: number; lng: number; demo?: boolean }> => {
+  const getLocation = useCallback((): Promise<{ lat: number; lng: number }> => {
     return new Promise((res) => {
-      if (!navigator.geolocation) return res(DEMO_LOC);
+      if (!navigator.geolocation) return res(DEFAULT_LOC);
       navigator.geolocation.getCurrentPosition(
         (p) => res({ lat: p.coords.latitude, lng: p.coords.longitude }),
-        () => res(DEMO_LOC),
-        { timeout: 8000 }
+        () => res(DEFAULT_LOC),
+        { timeout: 8000, enableHighAccuracy: true }
       );
     });
   }, []);
@@ -177,7 +177,7 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
   const doBooking = useCallback(
     async (c: { provider: Provider; mode: "home" | "clinic" }) => {
       const lang = useSession.getState().language;
-      const loc = useSession.getState().location ?? DEMO_LOC;
+      const loc = useSession.getState().location ?? DEFAULT_LOC;
       try {
         const res = await api.book({
           provider_id: c.provider.id,
@@ -202,7 +202,7 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
   );
 
   const navigateTo = useCallback(async (p: Provider) => {
-    const loc = useSession.getState().location ?? DEMO_LOC;
+    const loc = useSession.getState().location ?? DEFAULT_LOC;
     try {
       const r = await api.route([loc.lat, loc.lng], [p.lat, p.lng]);
       setRoute(r);
@@ -436,9 +436,9 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
         </Link>
 
         <div className="flex items-center gap-2">
-          <Logo size={24} />
+          <Logo size={28} />
           <div className="text-center">
-            <h1 className="text-sm font-black tracking-tight text-white leading-none">ArogyaAI</h1>
+            <h1 className="text-sm font-black tracking-tight text-white leading-none">Arogya<span className="text-cyan-400">Connect</span></h1>
             <span className="text-[10px] font-bold text-cyan-300">Voice & Vision AI</span>
           </div>
         </div>
@@ -623,9 +623,13 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
           {/* Transcript / Spoken Message Preview */}
           <div className="min-h-[50px] flex items-center justify-center px-2">
             {isAnalysingVision ? (
-              <p className="text-xs text-purple-200 animate-pulse">
-                "Checking image quality and clinical observations..."
-              </p>
+              <div className="py-2">
+                <ArogyaLoader
+                  size={48}
+                  label="Analyzing symptom photo with Arogya Vision AI..."
+                  sublabel="Correlating visual patterns with clinical knowledge"
+                />
+              </div>
             ) : orbPhase === "speaking" && lastAssistantMsg ? (
               <p className="text-xs text-slate-200 line-clamp-3 font-medium bg-slate-900/60 p-2.5 rounded-2xl border border-white/10 backdrop-blur-md">
                 "{lastAssistantMsg.text}"
@@ -963,8 +967,6 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
             setShowEmergency(false);
             useSession.getState().set({ emergency: null });
           }}
-          demoSafe={demoSafe}
-          setDemoSafe={setDemoSafe}
         />
       )}
     </div>

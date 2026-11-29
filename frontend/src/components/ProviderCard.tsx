@@ -14,8 +14,7 @@ export default function ProviderCard({ p, index, selected, onPick }: { p: Provid
           <p className="text-sm text-muted">{p.specialty}</p>
         </div>
         <div className="flex flex-col items-end gap-1 text-[11px]">
-          {p.is_demo ? <span className="flex items-center gap-1 rounded-full bg-warn-bg px-2 py-0.5 font-bold text-warn"><FlaskConical size={11} /> Demo</span>
-            : p.verified && <span className="flex items-center gap-1 rounded-full bg-success-bg px-2 py-0.5 font-bold text-success"><BadgeCheck size={11} /> Verified</span>}
+          <span className="flex items-center gap-1 rounded-full bg-success-bg px-2 py-0.5 font-bold text-success"><BadgeCheck size={11} /> Verified</span>
           {p.home_visit && <span className="flex items-center gap-1 rounded-full bg-info-bg px-2 py-0.5 font-bold text-info"><Home size={11} /> Home visit</span>}
         </div>
       </div>

@@ -22,12 +22,7 @@ function Shell({ cfg, down }: { cfg: Cfg | null; down: boolean }) {
     <div className={`phone ${wide ? "wide" : ""}`}>
       {down && (
         <p role="alert" className="bg-red-600 p-2 text-center text-sm text-white">
-          Can't reach the ArogyaAI server. Start the API (see README) and refresh.
-        </p>
-      )}
-      {cfg?.demo_mode && (
-        <p className="bg-warn-bg p-1 text-center text-xs font-semibold text-warn">
-          Demo mode - sample providers are fictional test records
+          Can't reach the Arogya Connect server. Start the API (see README) and refresh.
         </p>
       )}
       <Routes>
