@@ -4,21 +4,22 @@ import ParticleVoiceOrb from "./ParticleVoiceOrb";
 import Logo from "./Logo";
 
 interface ArogyaSplashProps {
-  onEnter: () => void;
+  onEnter: (target?: "/" | "/talk") => void;
 }
 
 export default function ArogyaSplash({ onEnter }: ArogyaSplashProps) {
   const [transitioning, setTransitioning] = useState(false);
+  const [targetPath, setTargetPath] = useState<"/" | "/talk">("/talk");
   const [startY, setStartY] = useState<number | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const triggerEnter = () => {
+  const triggerEnter = (path: "/" | "/talk" = "/talk") => {
     if (transitioning) return;
+    setTargetPath(path);
     setTransitioning(true);
-    // side-by-side then up-side motion animation before completing enter
     setTimeout(() => {
-      onEnter();
-    }, 900);
+      onEnter(path);
+    }, 800);
   };
 
   const handleTouchStart = (e: React.TouchEvent) => {
@@ -30,8 +31,8 @@ export default function ArogyaSplash({ onEnter }: ArogyaSplashProps) {
     const endY = e.changedTouches[0].clientY;
     const diff = startY - endY;
     if (diff > 45) {
-      // Swiped up
-      triggerEnter();
+      // Swiped up -> Enter Voice AI
+      triggerEnter("/talk");
     }
     setStartY(null);
   };
@@ -70,10 +71,10 @@ export default function ArogyaSplash({ onEnter }: ArogyaSplashProps) {
       {/* Center Section: Miniature Voice AI + Introduction */}
       <main className="flex flex-col items-center justify-center text-center my-auto py-2">
         {/* Miniature voice AI design with glow halo */}
-        <div className="relative group cursor-pointer" onClick={triggerEnter}>
+        <div className="relative group cursor-pointer" onClick={() => triggerEnter("/talk")}>
           <div className="absolute inset-0 rounded-full bg-cyan-500/20 blur-2xl animate-pulse" />
           <div className="relative p-1 rounded-full border border-cyan-500/30 bg-slate-900/60 backdrop-blur-xl shadow-2xl">
-            <ParticleVoiceOrb phase="listening" mini onClick={triggerEnter} />
+            <ParticleVoiceOrb phase="listening" mini onClick={() => triggerEnter("/talk")} />
           </div>
           <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-cyan-500/30 border border-cyan-400/50 px-2.5 py-0.5 text-[10px] font-bold text-cyan-200 tracking-wide backdrop-blur-sm whitespace-nowrap">
             Voice AI Ready
@@ -92,7 +93,7 @@ export default function ArogyaSplash({ onEnter }: ArogyaSplashProps) {
 
         {/* Swipe up to enter indicator */}
         <button
-          onClick={triggerEnter}
+          onClick={() => triggerEnter("/talk")}
           className="mt-6 flex flex-col items-center gap-1 text-slate-400 hover:text-cyan-300 transition-colors group cursor-pointer"
           aria-label="Swipe up to enter"
         >
@@ -110,8 +111,8 @@ export default function ArogyaSplash({ onEnter }: ArogyaSplashProps) {
       <footer className="w-full max-w-sm mx-auto flex flex-col gap-2.5 pb-2">
         {/* Continue with Google */}
         <button
-          onClick={triggerEnter}
-          className="flex w-full items-center justify-center gap-3 rounded-2xl bg-white text-slate-900 py-3.5 px-4 font-bold text-xs shadow-lg hover:bg-slate-50 active:scale-[0.98] transition cursor-pointer"
+          onClick={() => triggerEnter("/")}
+          className="flex w-full items-center justify-center gap-3 rounded-2xl bg-white text-slate-900 py-3 px-4 font-bold text-xs shadow-lg hover:bg-slate-50 active:scale-[0.98] transition cursor-pointer"
         >
           {/* Official Google G Logo */}
           <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
@@ -135,19 +136,19 @@ export default function ArogyaSplash({ onEnter }: ArogyaSplashProps) {
           <span>Continue with Google</span>
         </button>
 
-        {/* Sign In & Sign Up manually */}
+        {/* Enter Dashboard & Start Voice AI */}
         <div className="flex items-center gap-2">
           <button
-            onClick={triggerEnter}
-            className="flex-1 rounded-2xl bg-slate-800/80 border border-slate-700/80 py-3 text-center text-xs font-bold text-white hover:bg-slate-700/80 active:scale-[0.98] transition cursor-pointer"
+            onClick={() => triggerEnter("/")}
+            className="flex-1 rounded-2xl bg-slate-800/90 border border-slate-700 py-3 text-center text-xs font-bold text-slate-200 hover:bg-slate-700 active:scale-[0.98] transition cursor-pointer"
           >
-            Sign In
+            Dashboard
           </button>
           <button
-            onClick={triggerEnter}
+            onClick={() => triggerEnter("/talk")}
             className="flex-1 rounded-2xl bg-gradient-to-r from-cyan-600 to-blue-600 py-3 text-center text-xs font-bold text-white shadow-md hover:from-cyan-500 hover:to-blue-500 active:scale-[0.98] transition cursor-pointer flex items-center justify-center gap-1.5"
           >
-            <span>Sign Up</span>
+            <span>Voice AI</span>
             <ArrowRight size={13} />
           </button>
         </div>

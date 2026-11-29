@@ -72,14 +72,14 @@ function MainApp() {
     api.config().then(setCfg).catch(() => setDown(true));
   }, []);
 
-  const handleSplashEnter = () => {
+  const handleSplashEnter = (target: "/" | "/talk" = "/talk") => {
     try {
       sessionStorage.setItem("arogya_splash_seen", "1");
     } catch {
       /* ignore */
     }
     setSplash(false);
-    navigate("/talk");
+    navigate(target);
   };
 
   return (

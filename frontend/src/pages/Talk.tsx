@@ -14,6 +14,8 @@ import {
   X,
   Navigation,
   RotateCcw,
+  Stethoscope,
+  Activity,
 } from "lucide-react";
 import ParticleVoiceOrb from "../components/ParticleVoiceOrb";
 import MapView from "../components/MapView";
@@ -301,15 +303,15 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
         }}
       />
 
-      {/* Top Bar: Home Button (Top Left/Corner) + Logo/Title (Center) + 3-Dot Button (Top Right Corner) */}
+      {/* Top Bar: Dashboard Link (Top Left) + Title (Center) + 3-Dot Button (Top Right) */}
       <header className="relative z-20 flex items-center justify-between px-4 py-3.5 bg-slate-900/60 backdrop-blur-xl border-b border-white/10">
         <Link
           to="/"
-          aria-label="Home Dashboard"
-          className="flex items-center gap-1.5 rounded-2xl bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20 active:scale-95 transition border border-white/10"
+          aria-label="Patient Dashboard"
+          className="flex items-center gap-1.5 rounded-2xl bg-cyan-500/20 px-3.5 py-1.5 text-xs font-black text-cyan-200 hover:bg-cyan-500/30 active:scale-95 transition border border-cyan-400/40 shadow-sm"
         >
           <HomeIcon size={16} className="text-cyan-400" />
-          <span>Home</span>
+          <span>Dashboard</span>
         </Link>
 
         <div className="flex items-center gap-2">
@@ -359,10 +361,26 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
                 <Link
                   to="/"
                   onClick={() => setShowMenu(false)}
-                  className="flex items-center gap-2 rounded-xl p-2 font-bold text-slate-300 hover:bg-slate-800"
+                  className="flex items-center gap-2 rounded-xl p-2 font-bold text-slate-200 hover:bg-slate-800"
                 >
                   <HomeIcon size={14} className="text-cyan-400" />
-                  <span>Go to Home</span>
+                  <span>Main Healthcare Dashboard</span>
+                </Link>
+                <Link
+                  to="/doctor"
+                  onClick={() => setShowMenu(false)}
+                  className="flex items-center gap-2 rounded-xl p-2 font-bold text-slate-300 hover:bg-slate-800"
+                >
+                  <Stethoscope size={14} className="text-emerald-400" />
+                  <span>Doctor Dashboard</span>
+                </Link>
+                <Link
+                  to="/admin"
+                  onClick={() => setShowMenu(false)}
+                  className="flex items-center gap-2 rounded-xl p-2 font-bold text-slate-300 hover:bg-slate-800"
+                >
+                  <Activity size={14} className="text-indigo-400" />
+                  <span>Admin & Analytics Portal</span>
                 </Link>
                 <Link
                   to="/brief"
