@@ -414,10 +414,10 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
   ];
 
   return (
-    <div className="relative min-h-screen bg-gradient-to-b from-[#eaf2fb] via-[#e2edfa] to-[#d8e8f8] text-slate-800 flex flex-col justify-between overflow-x-hidden selection:bg-cyan-500/30">
+    <div className="relative min-h-screen bg-gradient-to-b from-[#eaf2fb] via-[#e2edfa] to-[#d8e8f8] text-slate-800 flex flex-col justify-between overflow-hidden selection:bg-cyan-500/30">
       {/* Background ambient lighting glow */}
       <div
-        className="pointer-events-none fixed inset-0 z-0"
+        className="pointer-events-none absolute inset-0 z-0"
         style={{
           backgroundImage:
             "radial-gradient(circle at 50% 25%, rgba(56, 189, 248, 0.22) 0%, transparent 60%), radial-gradient(circle at 50% 85%, rgba(14, 165, 233, 0.14) 0%, transparent 65%)",
@@ -748,15 +748,20 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
         </div>
       </footer>
 
-      {/* Slide-Up Chat & Care Drawer (revealed when Chat button is clicked) */}
+      {/* Slide-Up Chat & Care Drawer (contained within the mobile phone viewport) */}
       {showChatDrawer && (
-        <div className="fixed inset-0 z-40 bg-black/70 backdrop-blur-sm flex flex-col justify-end animate-fadeIn">
-          <div className="relative bg-[#0d1527] border-t border-slate-700 rounded-t-3xl max-h-[84vh] flex flex-col text-white shadow-2xl">
+        <div className="absolute inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex flex-col justify-end animate-fadeIn">
+          <div className="relative bg-white border-t border-blue-100 rounded-t-3xl max-h-[85%] flex flex-col text-slate-800 shadow-2xl overflow-hidden">
             {/* Drawer Header */}
-            <div className="flex items-center justify-between p-4 border-b border-slate-800">
+            <div className="flex items-center justify-between p-4 border-b border-slate-100 bg-slate-50/80">
               <div className="flex items-center gap-2">
-                <MessageSquare size={18} className="text-cyan-400" />
-                <h3 className="font-extrabold text-sm text-white">Consultation & Care</h3>
+                <div className="grid h-8 w-8 place-items-center rounded-xl bg-blue-100 text-[#0284c7]">
+                  <MessageSquare size={16} />
+                </div>
+                <div>
+                  <h3 className="font-extrabold text-sm text-slate-900 leading-none">Consultation & Care</h3>
+                  <p className="text-[10px] text-slate-500 mt-0.5">Real-time symptom chat & triage</p>
+                </div>
               </div>
               <div className="flex items-center gap-2">
                 <button
@@ -764,14 +769,15 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
                     setShowChatDrawer(false);
                     setShowCamera(true);
                   }}
-                  className="flex items-center gap-1 rounded-full bg-emerald-500/20 border border-emerald-500/40 px-2.5 py-1 text-[11px] font-bold text-emerald-300 hover:bg-emerald-500/30"
+                  className="flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-[11px] font-bold text-emerald-700 hover:bg-emerald-100 active:scale-95 transition"
                 >
                   <Camera size={13} />
-                  <span>Show Camera</span>
+                  <span>Camera</span>
                 </button>
                 <button
                   onClick={() => setShowChatDrawer(false)}
-                  className="grid h-8 w-8 place-items-center rounded-full bg-slate-800 text-slate-300 hover:bg-slate-700"
+                  className="grid h-8 w-8 place-items-center rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 active:scale-95 transition"
+                  aria-label="Close Chat Drawer"
                 >
                   <X size={16} />
                 </button>
@@ -779,19 +785,19 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
             </div>
 
             {/* Message Feed, Images & Care Cards */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-3">
+            <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-[#f8fafc]">
               {/* Consultation Photos Thumbnail Strip */}
               {consultationPhotos.length > 0 && (
-                <div className="rounded-2xl bg-slate-900/80 p-3 border border-slate-800 space-y-2">
-                  <p className="text-[11px] font-bold text-slate-400 flex items-center gap-1">
-                    <Camera size={12} className="text-emerald-400" />
+                <div className="rounded-2xl bg-white p-3 border border-slate-200 shadow-sm space-y-2">
+                  <p className="text-[11px] font-bold text-slate-700 flex items-center gap-1">
+                    <Camera size={12} className="text-emerald-600" />
                     <span>Visual Evidence ({consultationPhotos.length} photo)</span>
                   </p>
                   <div className="flex gap-2 overflow-x-auto pb-1">
                     {consultationPhotos.map((img, idx) => (
-                      <div key={idx} className="relative group shrink-0 rounded-xl overflow-hidden border border-slate-700 w-24 h-24 bg-black">
+                      <div key={idx} className="relative group shrink-0 rounded-xl overflow-hidden border border-slate-200 w-24 h-24 bg-slate-100">
                         <img src={img} alt={`Evidence ${idx + 1}`} className="w-full h-full object-cover" />
-                        <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center gap-2 transition">
+                        <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 flex items-center justify-center gap-2 transition">
                           <button
                             onClick={() => setConsultationPhotos((prev) => prev.filter((_, i) => i !== idx))}
                             className="p-1 rounded-md bg-red-600 text-white"
@@ -803,25 +809,25 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
                       </div>
                     ))}
                   </div>
-                  <div className="flex items-center justify-between text-[10px] text-slate-400 pt-1 border-t border-slate-800">
-                    <span className="text-emerald-400 font-semibold">Used for this consultation</span>
-                    <span className="text-slate-500">Temporary processing only</span>
+                  <div className="flex items-center justify-between text-[10px] text-slate-500 pt-1 border-t border-slate-100">
+                    <span className="text-emerald-700 font-semibold">Attached to this consultation</span>
+                    <span className="text-slate-400">Temporary processing only</span>
                   </div>
                 </div>
               )}
 
               {/* Vision Structured Observations */}
               {visionObservations.length > 0 && (
-                <div className="rounded-2xl bg-purple-950/40 p-3 text-xs border border-purple-500/40 text-purple-200">
-                  <p className="font-bold flex items-center gap-1.5 text-purple-300">
+                <div className="rounded-2xl bg-purple-50 p-3 text-xs border border-purple-200 text-purple-900 shadow-sm">
+                  <p className="font-bold flex items-center gap-1.5 text-purple-800">
                     <Sparkles size={14} /> AI Vision Observations
                   </p>
-                  <ul className="list-disc pl-4 mt-1 space-y-0.5 text-purple-100/90">
+                  <ul className="list-disc pl-4 mt-1 space-y-0.5 text-purple-900/90">
                     {visionObservations.map((obs, idx) => (
                       <li key={idx}>{obs}</li>
                     ))}
                   </ul>
-                  <p className="text-[10px] text-purple-300/70 mt-1.5 italic">
+                  <p className="text-[10px] text-purple-600 mt-1.5 italic">
                     Note: Observations are supportive screening indicators, not a definitive medical diagnosis.
                   </p>
                 </div>
@@ -829,9 +835,13 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
 
               {/* Message Feed */}
               {S.messages.length === 0 ? (
-                <p className="text-center text-xs text-slate-400 py-6">
-                  No conversation yet. Speak or type below to begin.
-                </p>
+                <div className="text-center py-8 px-4">
+                  <div className="inline-grid h-12 w-12 place-items-center rounded-2xl bg-blue-50 text-[#0284c7] mb-2 border border-blue-100">
+                    <MessageSquare size={20} />
+                  </div>
+                  <p className="text-xs font-bold text-slate-700">No messages yet</p>
+                  <p className="text-[11px] text-slate-500 mt-0.5">Speak via microphone or type your symptoms below.</p>
+                </div>
               ) : (
                 S.messages.map((m, i) => (
                   <div
@@ -841,8 +851,8 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
                     <div
                       className={`max-w-[85%] rounded-2xl p-3 text-xs ${
                         m.role === "user"
-                          ? "bg-cyan-600 text-white rounded-br-none"
-                          : "bg-slate-800 text-slate-100 rounded-bl-none border border-slate-700"
+                          ? "bg-[#0284c7] text-white rounded-br-none shadow-sm"
+                          : "bg-white text-slate-800 rounded-bl-none border border-slate-200 shadow-sm"
                       }`}
                     >
                       <p className="leading-relaxed">{m.text}</p>
@@ -853,11 +863,11 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
 
               {/* Safe Supportive Guidance */}
               {S.guidance?.length > 0 && (
-                <div className="rounded-2xl bg-amber-950/60 p-3.5 text-xs border border-amber-500/40 text-amber-200">
-                  <p className="font-bold flex items-center gap-1.5 text-amber-300">
+                <div className="rounded-2xl bg-amber-50 p-3.5 text-xs border border-amber-200 text-amber-900 shadow-sm">
+                  <p className="font-bold flex items-center gap-1.5 text-amber-800">
                     <Sparkles size={14} /> Supportive Home Tips: {S.guidance[0].title}
                   </p>
-                  <ul className="list-disc pl-4 mt-1 space-y-0.5 text-amber-100/90">
+                  <ul className="list-disc pl-4 mt-1 space-y-0.5 text-amber-900/90">
                     {S.guidance[0].steps.map((st, idx) => (
                       <li key={idx}>{st}</li>
                     ))}
@@ -870,13 +880,13 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
                 <div className="grid grid-cols-2 gap-2 pt-2">
                   <button
                     onClick={() => void loadProviders("clinic")}
-                    className="flex items-center justify-center gap-1.5 rounded-xl bg-slate-800 p-2.5 text-xs font-bold text-white border border-slate-700 hover:bg-slate-700"
+                    className="flex items-center justify-center gap-1.5 rounded-xl bg-white p-2.5 text-xs font-bold text-slate-800 border border-slate-200 shadow-sm hover:bg-slate-50"
                   >
-                    <Navigation size={14} className="text-cyan-400" /> Nearest Clinic
+                    <Navigation size={14} className="text-[#0284c7]" /> Nearest Clinic
                   </button>
                   <button
                     onClick={() => void loadProviders("home")}
-                    className="flex items-center justify-center gap-1.5 rounded-xl bg-cyan-600 p-2.5 text-xs font-bold text-white shadow-md hover:bg-cyan-500"
+                    className="flex items-center justify-center gap-1.5 rounded-xl bg-[#0284c7] p-2.5 text-xs font-bold text-white shadow-md hover:bg-blue-600"
                   >
                     <HomeIcon size={14} /> Home Doctor Visit
                   </button>
@@ -886,7 +896,7 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
               {/* Provider List & Map */}
               {S.providers.length > 0 && (
                 <div className="space-y-2 pt-2">
-                  <div className="overflow-hidden rounded-2xl border border-slate-700">
+                  <div className="overflow-hidden rounded-2xl border border-slate-200 shadow-sm">
                     <MapView
                       markers={markers}
                       route={route?.geometry}
@@ -920,7 +930,7 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
             </div>
 
             {/* Input Bar inside Drawer */}
-            <div className="p-3 bg-slate-900 border-t border-slate-800 flex items-center gap-2">
+            <div className="p-3 bg-white border-t border-slate-200 flex items-center gap-2">
               <input
                 value={text}
                 onChange={(e) => setText(e.target.value)}
@@ -932,7 +942,7 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
                     void respond(t);
                   }
                 }}
-                className="flex-1 bg-slate-800 text-white text-xs rounded-xl px-3 py-2.5 outline-none border border-slate-700 focus:border-cyan-400"
+                className="flex-1 bg-slate-50 text-slate-800 placeholder-slate-400 text-xs rounded-xl px-3 py-2.5 outline-none border border-slate-200 focus:border-[#0284c7] focus:bg-white transition"
               />
               <button
                 onClick={() => {
@@ -942,7 +952,7 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
                     void respond(t);
                   }
                 }}
-                className="grid h-9 w-9 place-items-center rounded-xl bg-cyan-500 text-white font-bold"
+                className="grid h-9 w-9 place-items-center rounded-xl bg-[#0284c7] text-white font-bold hover:bg-blue-600 active:scale-95 transition shadow-sm"
               >
                 <Send size={15} />
               </button>

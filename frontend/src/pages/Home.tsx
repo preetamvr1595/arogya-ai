@@ -27,6 +27,7 @@ import {
   Calendar,
   ShieldCheck,
   UserCheck,
+  X,
 } from "lucide-react";
 import Logo from "../components/Logo";
 import { api, type Provider } from "../services/api";
@@ -99,6 +100,33 @@ export default function Home({ notes }: { notes?: { voice: string; llm: string }
   const [nearbyDoctors, setNearbyDoctors] = useState<Provider[]>([]);
   const [loadingDocs, setLoadingDocs] = useState<boolean>(true);
   const [searchQuery, setSearchQuery] = useState("");
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [notifications, setNotifications] = useState([
+    {
+      id: "1",
+      title: "Live GPS Healthcare Active",
+      body: "Arogya Connect mapped local verified doctors and clinics around your location.",
+      time: "Just now",
+      read: false,
+      tag: "GPS Link",
+    },
+    {
+      id: "2",
+      title: "Voice AI Engine Ready",
+      body: "Voice assistant is trained on medical triage protocols in Kannada, Hindi, and English.",
+      time: "10m ago",
+      read: false,
+      tag: "AI Assistant",
+    },
+    {
+      id: "3",
+      title: "Emergency Dispatch Standby",
+      body: "Ambulance hotline 112 priority routing is active in your registered district.",
+      time: "1h ago",
+      read: true,
+      tag: "Emergency",
+    },
+  ]);
 
   const userName = prefs.contact()?.name || "Patient";
 
@@ -199,7 +227,7 @@ export default function Home({ notes }: { notes?: { voice: string; llm: string }
   );
 
   return (
-    <div className="w-full pb-10 bg-[#f8fafc] text-slate-800 min-h-full select-none">
+    <div className="w-full pb-28 bg-[#f8fafc] text-slate-800 min-h-full select-none relative">
       {/* 1. CareSync Top Header: Live Location + Profile + Greeting */}
       <header className="bg-gradient-to-b from-[#1e5fa8] via-[#2167b5] to-[#184e8b] text-white pt-4 pb-10 px-4 relative overflow-hidden">
         {/* Subtle decorative background watermarks */}
@@ -214,7 +242,7 @@ export default function Home({ notes }: { notes?: { voice: string; llm: string }
             <span className="truncate text-[11px] tracking-tight">{locName}</span>
           </div>
 
-          {/* Right: Brand Mark + Notification Bell */}
+          {/* Right: Voice AI Link + Notification Bell */}
           <div className="flex items-center gap-2">
             <Link
               to="/talk"
@@ -223,13 +251,16 @@ export default function Home({ notes }: { notes?: { voice: string; llm: string }
             >
               <Logo size={20} />
             </Link>
-            <Link
-              to="/me"
-              aria-label="Profile and Settings"
-              className="grid h-8 w-8 place-items-center rounded-full bg-white/15 backdrop-blur-md border border-white/20 hover:bg-white/25 active:scale-95 transition"
+            <button
+              onClick={() => setShowNotifications(true)}
+              aria-label="Notifications"
+              className="relative grid h-8 w-8 place-items-center rounded-full bg-white/15 backdrop-blur-md border border-white/20 hover:bg-white/25 active:scale-95 transition"
             >
               <Bell size={15} />
-            </Link>
+              {notifications.some((n) => !n.read) && (
+                <span className="absolute top-0.5 right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400 border-2 border-transparent animate-pulse" />
+              )}
+            </button>
           </div>
         </div>
 
@@ -628,6 +659,90 @@ export default function Home({ notes }: { notes?: { voice: string; llm: string }
           </div>
         </div>
       </footer>
+
+      {/* Notifications Slide-Up Modal */}
+      {showNotifications && (
+        <div
+          className="absolute inset-0 z-50 bg-black/40 backdrop-blur-sm flex flex-col justify-end animate-fadeIn"
+          onClick={(e) => { if (e.target === e.currentTarget) setShowNotifications(false); }}
+        >
+          <div className="bg-white rounded-t-3xl max-h-[75%] flex flex-col overflow-hidden shadow-2xl border-t border-slate-100">
+            {/* Modal Header */}
+            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
+              <div className="flex items-center gap-2">
+                <div className="grid h-8 w-8 place-items-center rounded-xl bg-blue-100 text-[#0284c7]">
+                  <Bell size={15} />
+                </div>
+                <div>
+                  <h3 className="font-black text-sm text-slate-900 leading-none">Notifications</h3>
+                  <p className="text-[10px] text-slate-500 mt-0.5">
+                    {notifications.filter((n) => !n.read).length} unread
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setNotifications((prev) => prev.map((n) => ({ ...n, read: true })))}
+                  className="text-[11px] font-bold text-[#0284c7] hover:underline"
+                >
+                  Mark all read
+                </button>
+                <button
+                  onClick={() => setShowNotifications(false)}
+                  className="grid h-8 w-8 place-items-center rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 transition"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+            </div>
+
+            {/* Notification Feed */}
+            <div className="flex-1 overflow-y-auto divide-y divide-slate-50">
+              {notifications.length === 0 ? (
+                <div className="text-center py-10">
+                  <div className="inline-grid h-12 w-12 place-items-center rounded-2xl bg-blue-50 text-[#0284c7] mb-3">
+                    <Bell size={22} />
+                  </div>
+                  <p className="text-sm font-bold text-slate-700">All caught up!</p>
+                  <p className="text-xs text-slate-500 mt-0.5">No new notifications</p>
+                </div>
+              ) : (
+                notifications.map((n) => (
+                  <div
+                    key={n.id}
+                    onClick={() =>
+                      setNotifications((prev) =>
+                        prev.map((item) => item.id === n.id ? { ...item, read: true } : item)
+                      )
+                    }
+                    className={`flex items-start gap-3 px-5 py-4 cursor-pointer transition ${
+                      n.read ? "bg-white" : "bg-blue-50/60"
+                    }`}
+                  >
+                    <div
+                      className={`mt-0.5 h-2 w-2 rounded-full shrink-0 ${
+                        n.read ? "bg-slate-300" : "bg-[#0284c7] animate-pulse"
+                      }`}
+                    />
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className={`text-xs font-bold truncate ${n.read ? "text-slate-700" : "text-slate-900"}`}>
+                          {n.title}
+                        </p>
+                        <span className="text-[10px] text-slate-400 shrink-0">{n.time}</span>
+                      </div>
+                      <p className="text-[11px] text-slate-500 leading-relaxed mt-0.5">{n.body}</p>
+                      <span className="inline-block mt-1 rounded-full bg-blue-100 text-[#0284c7] text-[10px] font-bold px-2 py-0.5">
+                        {n.tag}
+                      </span>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -3,7 +3,7 @@
 (() => {
   if (customElements.get('speaking-orb')) return;
   const names = ['listening', 'thinking', 'searching', 'speaking', 'done'];
-  const colors = [[15,65,165],[30,95,190],[2,50,135],[20,80,180],[10,60,150]];
+  const colors = [[18,105,238],[145,35,230],[240,95,15],[6,170,130],[85,75,230]];
   const SPK = 3;
   const tau = Math.PI * 2;
   const cache = new Map();
@@ -51,14 +51,18 @@
     return out;
   };
 
-  const VS = `attribute vec2 p;attribute vec3 d;uniform vec2 res;varying float a;varying float s;
-    void main(){float size=max(d.x,2.0);float k=min(1.0,d.x*d.x/(size*size));a=d.y*k;s=d.z*k;
+  const VS = `attribute vec2 p;attribute vec3 d;uniform vec2 res;varying float a;varying float s;varying float vSeed;
+    void main(){float size=max(d.x*1.3,3.0);float k=min(1.0,d.x*d.x/(size*size));a=d.y*k;s=d.z*k;
+    vSeed=fract(p.x*0.0137+p.y*0.0271+d.x*0.31);
     gl_Position=vec4(p/res*2.0-1.0,0.0,1.0)*vec4(1,-1,1,1);gl_PointSize=size;}`;
-  const FS = `precision mediump float;uniform vec3 col;varying float a;varying float s;
+  const FS = `precision mediump float;uniform vec3 col;varying float a;varying float s;varying float vSeed;
     void main(){float r=length(gl_PointCoord-.5)*2.0;if(r>1.0)discard;
-    float dot=mix(1.0,.15,smoothstep(.18,.30,r))*(1.0-smoothstep(.85,1.0,r));
-    float alpha=clamp(dot*a*2.8 + s*0.9, 0.0, 0.98);
-    gl_FragColor=vec4(col, alpha);}`;
+    float dot=mix(1.0,.22,smoothstep(.18,.35,r))*(1.0-smoothstep(.85,1.0,r));
+    vec3 offset=vec3(sin(vSeed*6.28318)*0.26,sin(vSeed*6.28318+2.094)*0.22,sin(vSeed*6.28318+4.188)*0.28);
+    vec3 pcol=clamp(col+offset,0.04,0.98);
+    pcol=mix(pcol,vec3(1.0,1.0,1.0),s*0.4);
+    float alpha=clamp(dot*a*4.2+s*1.2,0.0,0.99);
+    gl_FragColor=vec4(pcol,alpha);}`;
   const setupGL = canvas => {
     const gl = canvas.getContext('webgl', {premultipliedAlpha:true, preserveDrawingBuffer:true, antialias:false});
     if (!gl) return null;
@@ -311,10 +315,10 @@
           else{const q=(i-ring)/(count-ring),first=q<.38,v=first?q/.38:(q-.38)/.62;
             vx+=((first?-81+58*v:-23+116*v)+6*p.sa)*w4;vy+=((first?57*v:57-133*v)+6*p.ca)*w4;}
         }
-        const depth=(vz+240)/480,persp=850/(850-vz),alpha=.22+.72*depth+.35*env*ws;
-        const r=(.8+depth*1.35)*(.75+.25*Math.sin(p.a+t*1.6))*fine*(1+.5*Math.min(1,lit)),o=i*5;
-        buf[o]=(360+vx*persp)*unit;buf[o+1]=(360+vy*persp)*unit;buf[o+2]=r*9*unit;
-        buf[o+3]=Math.min(1,(alpha+1.2*lit)*light);buf[o+4]=vz>75||lit>.25?(Math.max(alpha-.5,0)+lit*.8)*.75*light:0;
+        const depth=(vz+240)/480,persp=850/(850-vz),alpha=.38+.72*depth+.4*env*ws;
+        const r=(.9+depth*1.5)*(.78+.22*Math.sin(p.a+t*1.6))*fine*(1+.6*Math.min(1,lit)),o=i*5;
+        buf[o]=(360+vx*persp)*unit;buf[o+1]=(360+vy*persp)*unit;buf[o+2]=r*10*unit;
+        buf[o+3]=Math.min(1,(alpha+1.4*lit)*light);buf[o+4]=vz>75||lit>.25?(Math.max(alpha-.4,0)+lit*.9)*.85*light:0;
       }
       if(this.gl)this.drawGL(buf,count,rgb,size);else this.draw2D(buf,count,color,size);
     }

@@ -113,7 +113,7 @@ export default function CameraCaptureModal({ onCapture, onClose }: CameraCapture
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col justify-between bg-black text-white p-4 animate-fadeIn">
+    <div className="absolute inset-0 z-50 flex flex-col justify-between bg-black text-white p-4 animate-fadeIn overflow-hidden">
       {/* Top Header: Cancel and Title */}
       <div className="relative z-10 flex items-center justify-between pb-2 border-b border-white/10">
         <button

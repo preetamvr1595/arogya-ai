@@ -23,7 +23,7 @@ export default function EmergencyModal({ reasons, consented, declined, onYes, on
     navigator.geolocation.getCurrentPosition((p) => send(p.coords.latitude, p.coords.longitude), () => send(), { timeout: 6000 });
   };
   return (
-    <div className="fixed inset-0 z-[1000] flex items-end justify-center bg-black/50 p-3 sm:items-center" role="alertdialog" aria-modal="true" aria-label="Emergency assistance">
+    <div className="absolute inset-0 z-[1000] flex items-end justify-center bg-black/60 p-3 sm:items-center overflow-hidden" role="alertdialog" aria-modal="true" aria-label="Emergency assistance">
       <div className="w-full max-w-md rounded-3xl bg-white p-5 shadow-2xl">
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-2 text-emergency"><ShieldAlert size={28} /><h2 className="text-xl font-bold">Emergency Medical Assistance</h2></div>
