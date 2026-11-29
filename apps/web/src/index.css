@@ -1,0 +1,47 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+@theme {
+  /* Soft-blue healthcare app palette (all text pairs checked >= 4.5:1) */
+  --color-primary: #2f6fb5;        /* buttons, header (white text 5.2:1) */
+  --color-primary-dark: #2a64a6;   /* text on tinted panels, hover */
+  --color-accent: #6fa3d8;         /* decorative only */
+  --color-surface: #dce8f8;        /* soft panels, cards */
+  --color-cream: #f1f6fd;          /* page background */
+  --color-line: #d5e2f4;
+  --color-ink: #14263d;
+  --color-muted: #5b6b80;
+  --color-emergency: #b3261e;
+  --color-success: #2a6e47;  --color-success-bg: #e4f3ea;
+  --color-info: #2a64a6;     --color-info-bg: #e3edfb;
+  --color-warn: #8a5a00;     --color-warn-bg: #fcefd2;
+  --font-sans: "Montserrat", ui-sans-serif, system-ui, "Noto Sans Kannada", "Noto Sans Devanagari", sans-serif;
+  --font-serif: "Montserrat", ui-sans-serif, system-ui, "Noto Sans Kannada", "Noto Sans Devanagari", sans-serif;
+}
+
+html, body, #root { height: 100%; }
+body { background: linear-gradient(160deg,#e6effb 0%,#dbe7f7 100%) fixed; color: var(--color-ink); font-family: var(--font-sans); -webkit-tap-highlight-color: transparent; }
+button { cursor: pointer; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #2f6fb599; outline-offset: 2px; }
+
+@keyframes pulse-ring { 0% { transform: scale(1); opacity: .55; } 100% { transform: scale(1.7); opacity: 0; } }
+.pulse-ring { animation: pulse-ring 1.6s ease-out infinite; }
+@keyframes bar { 0%, 100% { height: 8px; } 50% { height: 34px; } }
+.wave-bar { width: 5px; border-radius: 3px; background: var(--color-accent); animation: bar 1s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .pulse-ring, .wave-bar { animation: none; } }
+.leaflet-container { font-family: inherit; }
+
+h1, h2, h3 { font-weight: 700; letter-spacing: -0.01em; }
+html.easy { font-size: 20px; }
+@media print { nav, .no-print { display: none !important; } body { background: #fff; } }
+
+.phone { margin: 0 auto; min-height: 100vh; max-width: 460px; background: var(--color-cream); position: relative; }
+@media (min-width: 480px) { .phone { box-shadow: 0 0 70px rgba(47,111,181,.22); } }
+.phone.wide { max-width: 1000px; }
+.header-wave { border-bottom-left-radius: 2.25rem; border-bottom-right-radius: 2.25rem; position: relative; overflow: hidden; }
+.header-wave::before, .header-wave::after { content: ""; position: absolute; border-radius: 9999px; background: rgba(255,255,255,.09); pointer-events: none; }
+.header-wave::before { width: 190px; height: 190px; right: -50px; top: -70px; }
+.header-wave::after { width: 120px; height: 120px; left: -40px; bottom: -60px; }
+.card-shadow { box-shadow: 0 6px 18px rgba(47,111,181,.10); }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.ecg { stroke-dasharray: 400; stroke-dashoffset: 400; animation: draw 1.4s ease-out forwards; }
