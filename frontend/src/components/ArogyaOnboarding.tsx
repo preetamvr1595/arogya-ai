@@ -201,8 +201,8 @@ export default function ArogyaOnboarding({ onComplete }: ArogyaOnboardingProps) 
               className="relative group cursor-pointer"
             >
               {/* Soft ambient backlight halo */}
-              <div className="absolute inset-0 rounded-full bg-cyan-400/25 blur-2xl animate-pulse" />
-              <div className="relative p-2 rounded-full border border-blue-200/90 bg-white/95 backdrop-blur-xl shadow-2xl transition-transform group-hover:scale-105 active:scale-95">
+              <div className="absolute inset-0 rounded-full bg-cyan-400/30 blur-2xl animate-pulse" />
+              <div className="relative p-2 rounded-full border border-cyan-500/40 bg-[#070e1e] backdrop-blur-xl shadow-2xl transition-transform group-hover:scale-105 active:scale-95">
                 <SpeakingOrbComponent
                   state="listening"
                   mini
@@ -480,29 +480,29 @@ export default function ArogyaOnboarding({ onComplete }: ArogyaOnboardingProps) 
          ───────────────────────────────────────────────────────────── */}
       {step === "awakening" && (
         <div
-          className="fixed inset-0 z-50 flex flex-col items-center justify-center p-6 text-center animate-fadeIn"
+          className="fixed inset-0 z-50 flex flex-col items-center justify-center p-6 text-center animate-fadeIn bg-[#070e1e] text-white"
           style={{
             backgroundImage:
-              "radial-gradient(circle at 50% 35%, rgba(224, 242, 254, 0.95) 0%, rgba(240, 249, 255, 0.8) 55%, #e0f2fe 100%)",
+              "radial-gradient(circle at 50% 35%, rgba(14, 165, 233, 0.28) 0%, rgba(99, 102, 241, 0.18) 55%, #070e1e 100%)",
           }}
         >
           {/* Awakening Voice AI Particle Orb focal visual */}
           <div className="relative group animate-scaleUp">
             <div className="absolute inset-0 rounded-full bg-cyan-400/40 blur-3xl animate-pulse" />
-            <div className="relative p-3 rounded-full border border-blue-300 bg-white shadow-2xl">
+            <div className="relative p-3 rounded-full border border-cyan-500/40 bg-slate-900/90 shadow-2xl">
               <SpeakingOrbComponent state="listening" mini={false} />
             </div>
           </div>
 
           <div className="mt-7 space-y-2 max-w-sm">
-            <div className="inline-flex items-center gap-2 rounded-full bg-white/90 border border-blue-200 px-4 py-1 text-xs font-bold text-[#0284c7] shadow-sm animate-pulse">
-              <HeartPulse size={15} className="text-[#0ea5e9]" />
+            <div className="inline-flex items-center gap-2 rounded-full bg-white/10 border border-cyan-400/30 px-4 py-1 text-xs font-bold text-cyan-300 shadow-sm animate-pulse">
+              <HeartPulse size={15} className="text-cyan-400" />
               <span>Awakening Arogya Voice AI Engine...</span>
             </div>
-            <h3 className="text-xl font-black text-slate-900 tracking-tight">
+            <h3 className="text-xl font-black text-white tracking-tight">
               Initializing Clinical Intelligence
             </h3>
-            <p className="text-xs font-medium text-slate-600">
+            <p className="text-xs font-medium text-slate-300">
               Kannada, Hindi & English speech synthesis online
             </p>
           </div>

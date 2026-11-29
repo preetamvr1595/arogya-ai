@@ -22,7 +22,7 @@ function Shell({ cfg, down }: { cfg: Cfg | null; down: boolean }) {
   const showNav = !pathname.startsWith("/talk") && !wide;
   return (
     <div className={`phone ${wide ? "wide" : ""}`}>
-      {!wide && <MobileTopBar dark={false} />}
+      {!wide && <MobileTopBar dark={pathname.startsWith("/talk")} />}
       {down && (
         <p role="alert" className="bg-red-600 p-2 text-center text-sm text-white">
           Can't reach the Arogya Connect server. Start the API (see README) and refresh.
