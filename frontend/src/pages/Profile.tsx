@@ -119,7 +119,7 @@ export default function Profile() {
             <ContactIcon size={18} className="text-primary" /> Trusted emergency contact
           </h2>
           <p className="mt-1 text-xs text-muted leading-relaxed">
-            In an emergency ArogyaAI can prepare an SMS to this person with your location. You always tap Send yourself.
+            In an emergency Arogya Connect can prepare an SMS to this person with your location. You always tap Send yourself.
           </p>
           <div className="mt-3 grid gap-2">
             <input

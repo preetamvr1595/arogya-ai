@@ -12,5 +12,5 @@ export function applyPrefs() { document.documentElement.classList.toggle("easy",
 export function helpMessage(lat?: number, lng?: number, reasons: string[] = []): string {
   const where = lat != null && lng != null ? ` My location: https://maps.google.com/?q=${lat},${lng}` : "";
   const why = reasons.length ? ` (${reasons.join(", ")})` : "";
-  return `I need urgent help${why}. I am using ArogyaAI to contact emergency services.${where}`;
+  return `I need urgent help${why}. I am using Arogya Connect to contact emergency services.${where}`;
 }

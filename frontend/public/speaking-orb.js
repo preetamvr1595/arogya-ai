@@ -3,7 +3,7 @@
 (() => {
   if (customElements.get('speaking-orb')) return;
   const names = ['listening', 'thinking', 'searching', 'speaking', 'done'];
-  const colors = [[255,185,105],[178,151,255],[97,219,249],[255,150,214],[136,239,194]];
+  const colors = [[15,65,165],[30,95,190],[2,50,135],[20,80,180],[10,60,150]];
   const SPK = 3;
   const tau = Math.PI * 2;
   const cache = new Map();
@@ -56,9 +56,9 @@
     gl_Position=vec4(p/res*2.0-1.0,0.0,1.0)*vec4(1,-1,1,1);gl_PointSize=size;}`;
   const FS = `precision mediump float;uniform vec3 col;varying float a;varying float s;
     void main(){float r=length(gl_PointCoord-.5)*2.0;if(r>1.0)discard;
-    float dot=mix(1.0,.065,smoothstep(.17,.23,r))*(1.0-smoothstep(.9,1.0,r));
-    float sp=mix(1.0,.065,smoothstep(.08,.12,r))*(1.0-smoothstep(.17,.2,r));
-    gl_FragColor=vec4(col*dot*a+vec3(sp*s),min(1.0,dot*a+sp*s));}`;
+    float dot=mix(1.0,.15,smoothstep(.18,.30,r))*(1.0-smoothstep(.85,1.0,r));
+    float alpha=clamp(dot*a*2.8 + s*0.9, 0.0, 0.98);
+    gl_FragColor=vec4(col, alpha);}`;
   const setupGL = canvas => {
     const gl = canvas.getContext('webgl', {premultipliedAlpha:true, preserveDrawingBuffer:true, antialias:false});
     if (!gl) return null;
@@ -71,23 +71,23 @@
     const lp = gl.getAttribLocation(prog, 'p'), ld = gl.getAttribLocation(prog, 'd');
     gl.enableVertexAttribArray(lp); gl.enableVertexAttribArray(ld);
     gl.vertexAttribPointer(lp, 2, gl.FLOAT, false, 20, 0); gl.vertexAttribPointer(ld, 3, gl.FLOAT, false, 20, 8);
-    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     return {gl, res:gl.getUniformLocation(prog, 'res'), col:gl.getUniformLocation(prog, 'col')};
   };
   const sprite = (rgb, core) => {
     const c = document.createElement('canvas'); c.width = c.height = 64;
     const g = c.getContext('2d'), grad = g.createRadialGradient(32,32,0,32,32,32);
-    grad.addColorStop(0, `rgba(${rgb},1)`); grad.addColorStop(core, `rgba(${rgb},1)`);
-    grad.addColorStop(core + .03, `rgba(${rgb},.065)`); grad.addColorStop(.94, `rgba(${rgb},.065)`); grad.addColorStop(1, `rgba(${rgb},0)`);
+    grad.addColorStop(0, `rgba(${rgb},0.95)`); grad.addColorStop(core, `rgba(${rgb},0.9)`);
+    grad.addColorStop(core + .03, `rgba(${rgb},.3)`); grad.addColorStop(.94, `rgba(${rgb},.15)`); grad.addColorStop(1, `rgba(${rgb},0)`);
     g.fillStyle = grad; g.fillRect(0,0,64,64);
     return c;
   };
 
-  const CSS = `:host{display:block;width:100%;position:relative;contain:layout paint;--cap:#fff;--cap-dim:rgba(255,255,255,.52)}
+  const CSS = `:host{display:block;width:100%;position:relative;contain:layout paint;--cap:#0f172a;--cap-dim:rgba(15,23,42,.6)}
     .orb{position:relative;width:100%;aspect-ratio:1}
     canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
     .cap{position:relative;margin:-4% auto 0;width:var(--cap-w,92%);min-height:2.7em;text-align:center;font:600 var(--cap-size,24px)/1.3 var(--cap-font,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif);letter-spacing:-.01em;color:var(--cap);text-wrap:balance}
-    .cap.user{--cap:#ffd6a8;font-weight:500}
+    .cap.user{--cap:#0284c7;font-weight:600}
     .cap span{display:inline-block;white-space:pre;will-change:opacity,transform}
     canvas.fx{pointer-events:none}`;
 

@@ -21,7 +21,7 @@ async def lifespan(_: FastAPI):
     yield
 
 
-app = FastAPI(title="ArogyaAI API", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="Arogya Connect API", version="0.1.0", lifespan=lifespan)
 origins = [o.strip() for o in settings.cors_origins.split(",")]
 app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["*"], allow_headers=["*"])
 app.include_router(router)

@@ -126,7 +126,7 @@ export default function Visit() {
         <div className="p-5 text-center">
           <p className="rounded-2xl bg-red-50 p-4 font-semibold text-red-700">{err}</p>
           <Link to="/talk" className="mt-4 inline-block rounded-full bg-primary px-6 py-2.5 font-bold text-white">
-            Return to ArogyaAI
+            Return to Arogya Connect
           </Link>
         </div>
       </div>
@@ -241,7 +241,7 @@ export default function Visit() {
               <Phone size={15} /> Call Doctor
             </a>
             <a
-              href={`https://wa.me/?text=Hello%20Doctor,%20tracking%20your%20arrival%20on%20ArogyaAI`}
+              href={`https://wa.me/?text=Hello%20Doctor,%20tracking%20your%20arrival%20on%20Arogya%20Connect`}
               target="_blank"
               rel="noreferrer"
               className="flex items-center justify-center gap-2 rounded-2xl bg-slate-50 py-3 text-xs font-black text-slate-700 border border-slate-200 active:scale-95 transition"
