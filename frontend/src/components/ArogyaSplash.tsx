@@ -1,6 +1,6 @@
 import { useState, useRef } from "react";
 import { Sparkles, ChevronUp, ArrowRight, ShieldCheck, HeartPulse } from "lucide-react";
-import ParticleVoiceOrb from "./ParticleVoiceOrb";
+import SpeakingOrbComponent from "./SpeakingOrbComponent";
 import Logo from "./Logo";
 
 interface ArogyaSplashProps {
@@ -74,7 +74,7 @@ export default function ArogyaSplash({ onEnter }: ArogyaSplashProps) {
         <div className="relative group cursor-pointer" onClick={() => triggerEnter("/talk")}>
           <div className="absolute inset-0 rounded-full bg-cyan-500/20 blur-2xl animate-pulse" />
           <div className="relative p-1 rounded-full border border-cyan-500/30 bg-slate-900/60 backdrop-blur-xl shadow-2xl">
-            <ParticleVoiceOrb phase="listening" mini onClick={() => triggerEnter("/talk")} />
+            <SpeakingOrbComponent state="listening" mini onClick={() => triggerEnter("/talk")} />
           </div>
           <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-cyan-500/30 border border-cyan-400/50 px-2.5 py-0.5 text-[10px] font-bold text-cyan-200 tracking-wide backdrop-blur-sm whitespace-nowrap">
             Voice AI Ready

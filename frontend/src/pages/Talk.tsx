@@ -20,7 +20,10 @@ import {
   Trash2,
   Share2,
 } from "lucide-react";
-import ParticleVoiceOrb, { type OrbState } from "../components/ParticleVoiceOrb";
+import SpeakingOrbComponent, {
+  type SpeakingOrbHandle,
+  type OrbVisualState,
+} from "../components/SpeakingOrbComponent";
 import CameraCaptureModal from "../components/CameraCaptureModal";
 import MapView from "../components/MapView";
 import ProviderCard from "../components/ProviderCard";
@@ -33,6 +36,16 @@ import { tr } from "../services/i18n";
 
 const DEMO_LOC = { lat: 12.9716, lng: 77.5946, demo: true };
 type Confirm = { provider: Provider; mode: "home" | "clinic" } | null;
+
+export type ExtendedOrbState =
+  | "listening"
+  | "thinking"
+  | "searching"
+  | "speaking"
+  | "done"
+  | "camera"
+  | "analysing"
+  | "emergency";
 
 export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean } }) {
   const S = useSession();
@@ -56,8 +69,9 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
   const [visionObservations, setVisionObservations] = useState<string[]>([]);
   const endRef = useRef<HTMLDivElement>(null);
   const respondRef = useRef<((t: string) => Promise<void>) | null>(null);
+  const orbRef = useRef<SpeakingOrbHandle>(null);
 
-  const orbPhase: OrbState = isAnalysingVision
+  const orbPhase: ExtendedOrbState = isAnalysingVision
     ? "analysing"
     : showCamera
     ? "camera"
@@ -65,9 +79,22 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
     ? "emergency"
     : voice.listening
     ? "listening"
-    : voice.speaking
+    : S.careMode || (S.providers.length > 0 && !confirm)
+    ? "searching"
+    : S.phase === "thinking"
+    ? "thinking"
+    : voice.speaking || S.phase === "speaking"
     ? "speaking"
-    : S.phase;
+    : "listening";
+
+  const visualOrbState: OrbVisualState =
+    orbPhase === "searching"
+      ? "searching"
+      : orbPhase === "thinking" || orbPhase === "analysing"
+      ? "thinking"
+      : orbPhase === "speaking"
+      ? "speaking"
+      : "listening";
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -99,7 +126,12 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
   const say = useCallback(
     async (msg: string, lang: string) => {
       useSession.getState().add({ role: "assistant", text: msg, lang });
-      await voice.speak(msg, lang);
+      useSession.getState().setPhase("speaking");
+      if (orbRef.current) {
+        orbRef.current.say(msg);
+      } else {
+        await voice.speak(msg, lang);
+      }
     },
     [voice]
   );
@@ -201,8 +233,12 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
         lang: res.language,
       });
       useSession.getState().setPhase("speaking");
-      await voice.speak(res.assistant_text, res.language);
-      useSession.getState().setPhase("idle");
+      if (orbRef.current) {
+        orbRef.current.say(res.assistant_text);
+      } else {
+        await voice.speak(res.assistant_text, res.language);
+        useSession.getState().setPhase("idle");
+      }
     } catch (e: any) {
       setIsAnalysingVision(false);
       setErr(e.message || "Vision analysis failed");
@@ -299,8 +335,12 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
         const action = useSession.getState().applyTurn(turn);
         useSession.getState().setPhase("speaking");
 
-        await voice.speak(turn.assistant_text, turn.language);
-        useSession.getState().setPhase("idle");
+        if (orbRef.current) {
+          orbRef.current.say(turn.assistant_text);
+        } else {
+          await voice.speak(turn.assistant_text, turn.language);
+          useSession.getState().setPhase("idle");
+        }
 
         if (action.type === "camera_offer") {
           setCameraOffer(true);
@@ -320,29 +360,43 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
     respondRef.current = respond;
   }, [respond]);
 
-  const toggleMic = () => {
+  const toggleMic = async () => {
     if (voice.listening) {
+      orbRef.current?.stopListen();
       voice.stopListening();
       useSession.getState().setPhase("idle");
     } else {
       if (voice.speaking) {
         voice.interrupt();
       }
+      try {
+        await orbRef.current?.listen();
+      } catch {
+        /* ignore audio visualization error fallback */
+      }
       voice.listen(
         langPref === "auto" ? "en-IN" : langPref,
         (transcript) => {
+          orbRef.current?.stopListen();
           if (transcript.trim()) {
             void respond(transcript);
           }
         },
-        (err) => setErr(err)
+        (err) => {
+          orbRef.current?.stopListen();
+          setErr(err);
+        }
       );
     }
   };
 
   const stopConversation = () => {
     voice.interrupt();
+    orbRef.current?.stopListen();
     voice.stopListening();
+    if (orbRef.current) {
+      orbRef.current.setState("done");
+    }
     useSession.getState().setPhase("idle");
   };
 
@@ -360,18 +414,18 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
   ];
 
   return (
-    <div className="relative min-h-screen bg-[#070e1e] text-white flex flex-col justify-between overflow-x-hidden selection:bg-cyan-500/30">
+    <div className="relative min-h-screen bg-[#07070c] text-white flex flex-col justify-between overflow-x-hidden selection:bg-cyan-500/30">
       {/* Background ambient lighting glow */}
       <div
         className="pointer-events-none fixed inset-0 z-0"
         style={{
           backgroundImage:
-            "radial-gradient(circle at 50% 30%, rgba(14, 165, 233, 0.16) 0%, transparent 60%), radial-gradient(circle at 50% 85%, rgba(99, 102, 241, 0.15) 0%, transparent 65%)",
+            "radial-gradient(circle at 50% 25%, rgba(97, 219, 249, 0.08) 0%, transparent 55%), radial-gradient(circle at 50% 80%, rgba(178, 151, 255, 0.06) 0%, transparent 60%)",
         }}
       />
 
       {/* Top Bar: Dashboard Link + Camera Quick Action + 3-Dot Button */}
-      <header className="relative z-20 flex items-center justify-between px-4 py-3.5 bg-slate-900/60 backdrop-blur-xl border-b border-white/10">
+      <header className="relative z-20 flex items-center justify-between px-4 py-3 bg-[#0a0a12]/80 backdrop-blur-xl border-b border-white/5">
         <Link
           to="/"
           aria-label="Patient Dashboard"
@@ -497,11 +551,20 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
         </div>
       </header>
 
-      {/* Main Center Stage: 3D Particle Voice Orb + Real-time Status Badge */}
-      <main className="relative z-10 flex-1 flex flex-col items-center justify-center px-4 py-2 text-center my-auto">
-        {/* The Particle Voice & Vision Orb */}
-        <div className="relative py-2">
-          <ParticleVoiceOrb phase={orbPhase} onClick={toggleMic} />
+      {/* Main Center Stage: 12,000 Particle Speaking Orb + Live Captions + Real-time Status Badge */}
+      <main className="relative z-10 flex-1 flex flex-col items-center justify-center px-4 py-2 text-center my-auto w-full max-w-2xl mx-auto">
+        {/* Speaking Orb with live word particle flight and captions */}
+        <div className="relative w-full max-w-[440px] mx-auto py-1">
+          <SpeakingOrbComponent
+            ref={orbRef}
+            state={visualOrbState}
+            rest="listening"
+            level={voice.listening ? 0.75 : 0.3}
+            onClick={toggleMic}
+            onEnd={() => {
+              useSession.getState().setPhase("idle");
+            }}
+          />
         </div>
 
         {/* Dynamic Status Message: Listening, Thinking, Speaking, Analysing */}
@@ -620,7 +683,7 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
 
       {/* Bottom Controls Bar: 3 Core Buttons
           [ Chat in Left ]  [ Mic On/Off in Middle ]  [ Stop Conversation in Right ] */}
-      <footer className="relative z-20 pb-8 pt-4 px-6 bg-gradient-to-t from-[#070e1e] via-[#070e1e]/90 to-transparent">
+      <footer className="relative z-20 pb-8 pt-4 px-6 bg-gradient-to-t from-[#07070c] via-[#07070c]/90 to-transparent">
         <div className="flex items-center justify-center gap-7 max-w-xs mx-auto">
           {/* 1. Left: Chat Button */}
           <button
