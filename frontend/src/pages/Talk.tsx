@@ -414,32 +414,32 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
   ];
 
   return (
-    <div className="relative min-h-screen bg-[#07070c] text-white flex flex-col justify-between overflow-x-hidden selection:bg-cyan-500/30">
+    <div className="relative min-h-screen bg-gradient-to-b from-[#eaf2fb] via-[#e2edfa] to-[#d8e8f8] text-slate-800 flex flex-col justify-between overflow-x-hidden selection:bg-cyan-500/30">
       {/* Background ambient lighting glow */}
       <div
         className="pointer-events-none fixed inset-0 z-0"
         style={{
           backgroundImage:
-            "radial-gradient(circle at 50% 25%, rgba(97, 219, 249, 0.08) 0%, transparent 55%), radial-gradient(circle at 50% 80%, rgba(178, 151, 255, 0.06) 0%, transparent 60%)",
+            "radial-gradient(circle at 50% 25%, rgba(56, 189, 248, 0.22) 0%, transparent 60%), radial-gradient(circle at 50% 85%, rgba(14, 165, 233, 0.14) 0%, transparent 65%)",
         }}
       />
 
       {/* Top Bar: Dashboard Link + Camera Quick Action + 3-Dot Button */}
-      <header className="relative z-20 flex items-center justify-between px-4 py-3 bg-[#0a0a12]/80 backdrop-blur-xl border-b border-white/5">
+      <header className="relative z-20 flex items-center justify-between px-4 py-3 bg-white/80 backdrop-blur-xl border-b border-blue-100 shadow-sm">
         <Link
           to="/"
           aria-label="Patient Dashboard"
-          className="flex items-center gap-1.5 rounded-2xl bg-cyan-500/20 px-3.5 py-1.5 text-xs font-black text-cyan-200 hover:bg-cyan-500/30 active:scale-95 transition border border-cyan-400/40 shadow-sm"
+          className="flex items-center gap-1.5 rounded-2xl bg-blue-50/90 px-3.5 py-1.5 text-xs font-black text-[#0369a1] hover:bg-blue-100 active:scale-95 transition border border-blue-200/80 shadow-sm"
         >
-          <HomeIcon size={16} className="text-cyan-400" />
-          <span>Dashboard</span>
+          <HomeIcon size={16} className="text-[#0284c7]" />
+          <span>Home</span>
         </Link>
 
         <div className="flex items-center gap-2">
           <Logo size={28} />
           <div className="text-center">
-            <h1 className="text-sm font-black tracking-tight text-white leading-none">Arogya<span className="text-cyan-400">Connect</span></h1>
-            <span className="text-[10px] font-bold text-cyan-300">Voice & Vision AI</span>
+            <h1 className="text-sm font-black tracking-tight text-slate-900 leading-none">Arogya<span className="text-[#0284c7]">AI</span></h1>
+            <span className="text-[10px] font-bold text-[#0369a1]">Voice & Vision AI</span>
           </div>
         </div>
 
@@ -448,7 +448,7 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
           <button
             onClick={() => setShowCamera(true)}
             aria-label="Open Camera"
-            className="grid h-9 w-9 place-items-center rounded-2xl bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 active:scale-95 transition border border-emerald-500/40 shadow-sm"
+            className="grid h-9 w-9 place-items-center rounded-2xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 active:scale-95 transition border border-emerald-200 shadow-sm"
             title="Show visible symptom to Arogya"
           >
             <Camera size={16} />
@@ -458,16 +458,16 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
             <button
               onClick={() => setShowMenu((prev) => !prev)}
               aria-label="Options Menu"
-              className="grid h-9 w-9 place-items-center rounded-2xl bg-white/10 text-white hover:bg-white/20 active:scale-95 transition border border-white/10"
+              className="grid h-9 w-9 place-items-center rounded-2xl bg-white text-slate-700 hover:bg-slate-100 active:scale-95 transition border border-slate-200 shadow-sm"
             >
               <MoreVertical size={18} />
             </button>
 
             {/* Dropdown Menu */}
             {showMenu && (
-              <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-[#0f172a] p-2 text-xs shadow-2xl border border-slate-700/80 z-50 animate-fadeIn">
-                <div className="p-2 border-b border-slate-800">
-                  <p className="font-extrabold text-slate-300 text-[10px] uppercase tracking-wider mb-1">
+              <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-white p-2 text-xs shadow-2xl border border-blue-100 z-50 text-slate-800 animate-fadeIn">
+                <div className="p-2 border-b border-slate-100">
+                  <p className="font-extrabold text-slate-500 text-[10px] uppercase tracking-wider mb-1">
                     Language Preference
                   </p>
                   <div className="grid grid-cols-2 gap-1">
@@ -479,7 +479,7 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
                           setShowMenu(false);
                         }}
                         className={`rounded-lg px-2 py-1 text-[11px] font-bold capitalize transition ${
-                          langPref === l ? "bg-cyan-500 text-white" : "text-slate-400 hover:bg-slate-800"
+                          langPref === l ? "bg-[#0284c7] text-white" : "text-slate-600 hover:bg-slate-100"
                         }`}
                       >
                         {l === "auto" ? "Auto Detect" : l === "kn-IN" ? "ಕನ್ನಡ" : l === "hi-IN" ? "हिंदी" : "English"}
@@ -492,43 +492,51 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
                   <Link
                     to="/"
                     onClick={() => setShowMenu(false)}
-                    className="flex items-center gap-2 rounded-xl p-2 font-bold text-slate-200 hover:bg-slate-800"
+                    className="flex items-center gap-2 rounded-xl p-2 font-bold text-slate-700 hover:bg-blue-50 hover:text-[#0284c7]"
                   >
-                    <HomeIcon size={14} className="text-cyan-400" />
-                    <span>Main Healthcare Dashboard</span>
+                    <HomeIcon size={14} className="text-[#0284c7]" />
+                    <span>Home / Dashboard</span>
+                  </Link>
+                  <Link
+                    to="/me"
+                    onClick={() => setShowMenu(false)}
+                    className="flex items-center gap-2 rounded-xl p-2 font-bold text-slate-700 hover:bg-blue-50 hover:text-[#0284c7]"
+                  >
+                    <Activity size={14} className="text-[#0284c7]" />
+                    <span>My Profile & Settings</span>
                   </Link>
                   <button
                     onClick={() => {
                       setShowCamera(true);
                       setShowMenu(false);
                     }}
-                    className="flex w-full items-center gap-2 rounded-xl p-2 font-bold text-emerald-300 hover:bg-slate-800"
+                    className="flex w-full items-center gap-2 rounded-xl p-2 font-bold text-emerald-700 hover:bg-emerald-50"
                   >
-                    <Camera size={14} className="text-emerald-400" />
+                    <Camera size={14} className="text-emerald-600" />
                     <span>Show Camera to Arogya</span>
                   </button>
                   <Link
                     to="/doctor"
                     onClick={() => setShowMenu(false)}
-                    className="flex items-center gap-2 rounded-xl p-2 font-bold text-slate-300 hover:bg-slate-800"
+                    className="flex items-center gap-2 rounded-xl p-2 font-bold text-slate-700 hover:bg-slate-100"
                   >
-                    <Stethoscope size={14} className="text-emerald-400" />
+                    <Stethoscope size={14} className="text-emerald-600" />
                     <span>Doctor Dashboard</span>
                   </Link>
                   <Link
                     to="/admin"
                     onClick={() => setShowMenu(false)}
-                    className="flex items-center gap-2 rounded-xl p-2 font-bold text-slate-300 hover:bg-slate-800"
+                    className="flex items-center gap-2 rounded-xl p-2 font-bold text-slate-700 hover:bg-slate-100"
                   >
-                    <Activity size={14} className="text-indigo-400" />
+                    <Activity size={14} className="text-indigo-600" />
                     <span>Admin & Analytics Portal</span>
                   </Link>
                   <Link
                     to="/brief"
                     onClick={() => setShowMenu(false)}
-                    className="flex items-center gap-2 rounded-xl p-2 font-bold text-slate-300 hover:bg-slate-800"
+                    className="flex items-center gap-2 rounded-xl p-2 font-bold text-slate-700 hover:bg-slate-100"
                   >
-                    <FileText size={14} className="text-blue-400" />
+                    <FileText size={14} className="text-blue-600" />
                     <span>View Symptom Brief</span>
                   </Link>
                   <button
@@ -539,7 +547,7 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
                       setVisionObservations([]);
                       setShowMenu(false);
                     }}
-                    className="flex w-full items-center gap-2 rounded-xl p-2 font-bold text-rose-400 hover:bg-rose-500/10"
+                    className="flex w-full items-center gap-2 rounded-xl p-2 font-bold text-rose-600 hover:bg-rose-50"
                   >
                     <RotateCcw size={14} />
                     <span>Reset Conversation</span>
@@ -555,6 +563,8 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
       <main className="relative z-10 flex-1 flex flex-col items-center justify-center px-4 py-2 text-center my-auto w-full max-w-2xl mx-auto">
         {/* Speaking Orb with live word particle flight and captions */}
         <div className="relative w-full max-w-[440px] mx-auto py-1">
+          {/* Subtle soft blue ambient depth ring behind transparent WebGL canvas */}
+          <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-[#0284c7]/15 via-cyan-400/20 to-blue-500/15 blur-3xl pointer-events-none scale-90" />
           <SpeakingOrbComponent
             ref={orbRef}
             state={visualOrbState}
@@ -570,36 +580,36 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
         {/* Dynamic Status Message: Listening, Thinking, Speaking, Analysing */}
         <div className="mt-3 flex flex-col items-center gap-2 max-w-sm w-full">
           <div
-            className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-black tracking-wide border shadow-lg backdrop-blur-md transition-all ${
+            className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-black tracking-wide border shadow-md backdrop-blur-md transition-all ${
               orbPhase === "analysing"
-                ? "bg-purple-500/20 text-purple-300 border-purple-400/40 shadow-purple-500/20 animate-pulse"
+                ? "bg-purple-100 text-purple-900 border-purple-300 shadow-purple-500/10 animate-pulse"
                 : orbPhase === "camera"
-                ? "bg-emerald-500/20 text-emerald-300 border-emerald-400/40 shadow-emerald-500/20"
+                ? "bg-emerald-100 text-emerald-900 border-emerald-300 shadow-emerald-500/10"
                 : orbPhase === "emergency"
-                ? "bg-red-500/20 text-red-300 border-red-500/50 shadow-red-500/30 animate-pulse"
+                ? "bg-red-100 text-red-900 border-red-400 shadow-red-500/20 animate-pulse"
                 : orbPhase === "listening"
-                ? "bg-cyan-500/20 text-cyan-300 border-cyan-400/40 shadow-cyan-500/20 animate-pulse"
+                ? "bg-sky-100 text-[#0369a1] border-sky-300 shadow-sky-500/15 animate-pulse"
                 : orbPhase === "thinking"
-                ? "bg-amber-500/20 text-amber-300 border-amber-400/40 shadow-amber-500/20"
+                ? "bg-amber-100 text-amber-900 border-amber-300 shadow-amber-500/15"
                 : orbPhase === "speaking"
-                ? "bg-emerald-500/20 text-emerald-300 border-emerald-400/40 shadow-emerald-500/20"
-                : "bg-white/10 text-slate-300 border-white/15"
+                ? "bg-emerald-100 text-emerald-900 border-emerald-300 shadow-emerald-500/15"
+                : "bg-white/90 text-slate-700 border-slate-200 shadow-sm"
             }`}
           >
             <span
-              className={`h-2 w-2 rounded-full ${
+              className={`h-2.5 w-2.5 rounded-full ${
                 orbPhase === "analysing"
-                  ? "bg-purple-400 animate-spin"
+                  ? "bg-purple-600 animate-spin"
                   : orbPhase === "camera"
-                  ? "bg-emerald-400 animate-ping"
+                  ? "bg-emerald-600 animate-ping"
                   : orbPhase === "emergency"
-                  ? "bg-red-500 animate-ping"
+                  ? "bg-red-600 animate-ping"
                   : orbPhase === "listening"
-                  ? "bg-cyan-400 animate-ping"
+                  ? "bg-[#0284c7] animate-ping"
                   : orbPhase === "thinking"
-                  ? "bg-amber-400 animate-spin"
+                  ? "bg-amber-600 animate-spin"
                   : orbPhase === "speaking"
-                  ? "bg-emerald-400 animate-bounce"
+                  ? "bg-emerald-600 animate-bounce"
                   : "bg-slate-400"
               }`}
             />
@@ -631,19 +641,19 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
                 />
               </div>
             ) : orbPhase === "speaking" && lastAssistantMsg ? (
-              <p className="text-xs text-slate-200 line-clamp-3 font-medium bg-slate-900/60 p-2.5 rounded-2xl border border-white/10 backdrop-blur-md">
+              <p className="text-xs text-slate-800 line-clamp-3 font-semibold bg-white/90 p-3 rounded-2xl border border-blue-100 shadow-sm backdrop-blur-md">
                 "{lastAssistantMsg.text}"
               </p>
             ) : orbPhase === "listening" ? (
-              <p className="text-xs text-cyan-200 italic animate-pulse">
+              <p className="text-xs text-[#0369a1] font-bold italic animate-pulse">
                 "Listening in {langPref === "auto" ? "any language" : langPref}..."
               </p>
             ) : lastUserMsg ? (
-              <p className="text-xs text-slate-400 line-clamp-2">
+              <p className="text-xs text-slate-600 line-clamp-2 font-medium">
                 You: "{lastUserMsg.text}"
               </p>
             ) : (
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-slate-500 font-medium">
                 Speak symptoms or tap camera to show visible conditions
               </p>
             )}
@@ -651,8 +661,8 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
 
           {/* Camera Offer Interactive Banner */}
           {cameraOffer && (
-            <div className="w-full mt-2 rounded-2xl bg-gradient-to-r from-emerald-950/80 to-slate-900/80 p-3 border border-emerald-500/40 text-center animate-fadeIn shadow-lg">
-              <p className="text-xs font-bold text-emerald-200">
+            <div className="w-full mt-2 rounded-2xl bg-white/95 p-3.5 border border-emerald-300 text-center animate-fadeIn shadow-lg">
+              <p className="text-xs font-bold text-emerald-900">
                 Arogya noticed a visible symptom.
               </p>
               <div className="mt-2 flex items-center justify-center gap-2">
@@ -668,7 +678,7 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
                 </button>
                 <button
                   onClick={() => setCameraOffer(false)}
-                  className="rounded-xl bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-700"
+                  className="rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-200"
                 >
                   Describe by voice
                 </button>
@@ -679,7 +689,7 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
 
         {/* Error notification if any */}
         {err && (
-          <div className="mt-2 rounded-xl bg-red-500/20 border border-red-500/40 px-3 py-1.5 text-xs text-red-200">
+          <div className="mt-2 rounded-xl bg-red-100 border border-red-300 px-3 py-1.5 text-xs font-bold text-red-800">
             {err}
           </div>
         )}
@@ -687,7 +697,7 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
 
       {/* Bottom Controls Bar: 3 Core Buttons
           [ Chat in Left ]  [ Mic On/Off in Middle ]  [ Stop Conversation in Right ] */}
-      <footer className="relative z-20 pb-8 pt-4 px-6 bg-gradient-to-t from-[#07070c] via-[#07070c]/90 to-transparent">
+      <footer className="relative z-20 pb-8 pt-4 px-6 bg-gradient-to-t from-[#d8e8f8] via-[#e2edfa]/90 to-transparent">
         <div className="flex items-center justify-center gap-7 max-w-xs mx-auto">
           {/* 1. Left: Chat Button */}
           <button
@@ -695,10 +705,10 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
             aria-label="Open Chat Drawer"
             className="group flex flex-col items-center gap-1 active:scale-95 transition cursor-pointer"
           >
-            <div className="grid h-12 w-12 place-items-center rounded-full bg-slate-800/90 border border-slate-700 text-slate-200 shadow-md group-hover:bg-slate-700 group-hover:text-cyan-300 transition">
+            <div className="grid h-12 w-12 place-items-center rounded-full bg-white border border-blue-200 text-slate-700 shadow-md group-hover:bg-blue-50 group-hover:text-[#0284c7] transition">
               <MessageSquare size={20} />
             </div>
-            <span className="text-[10px] font-bold text-slate-400 group-hover:text-cyan-300">Chat</span>
+            <span className="text-[10px] font-bold text-slate-600 group-hover:text-[#0284c7]">Chat</span>
           </button>
 
           {/* 2. Middle: Mic On/Off Button */}
@@ -708,19 +718,19 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
             className="group relative flex flex-col items-center gap-1 active:scale-90 transition cursor-pointer"
           >
             {voice.listening && (
-              <span className="absolute -inset-1 rounded-full bg-cyan-400/40 blur-md animate-ping" />
+              <span className="absolute -inset-1 rounded-full bg-cyan-400/50 blur-md animate-ping" />
             )}
             <div
               className={`relative grid h-16 w-16 place-items-center rounded-full shadow-2xl transition-all duration-300 ${
                 voice.listening
-                  ? "bg-gradient-to-tr from-cyan-500 to-blue-500 text-white shadow-cyan-500/50 scale-105"
-                  : "bg-gradient-to-tr from-primary to-blue-600 text-white shadow-blue-500/40 hover:brightness-110"
+                  ? "bg-gradient-to-tr from-[#0284c7] to-cyan-400 text-white shadow-cyan-500/50 scale-105"
+                  : "bg-gradient-to-tr from-[#0284c7] to-[#0ea5e9] text-white shadow-blue-500/40 hover:brightness-110"
               }`}
             >
               <Mic size={28} className={voice.listening ? "animate-pulse" : ""} />
             </div>
-            <span className="text-[11px] font-extrabold text-cyan-300">
-              {voice.listening ? "Mic ON" : "Mic OFF"}
+            <span className="text-[11px] font-extrabold text-[#0369a1]">
+              {voice.listening ? "Listening" : "Tap to Speak"}
             </span>
           </button>
 
@@ -730,10 +740,10 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
             aria-label="Stop Conversation"
             className="group flex flex-col items-center gap-1 active:scale-95 transition cursor-pointer"
           >
-            <div className="grid h-12 w-12 place-items-center rounded-full bg-red-950/80 border border-red-500/50 text-red-400 shadow-md group-hover:bg-red-900 group-hover:text-red-200 transition">
+            <div className="grid h-12 w-12 place-items-center rounded-full bg-red-50 border border-red-200 text-red-600 shadow-md group-hover:bg-red-100 group-hover:text-red-700 transition">
               <Square size={18} fill="currentColor" />
             </div>
-            <span className="text-[10px] font-bold text-red-400 group-hover:text-red-300">Stop</span>
+            <span className="text-[10px] font-bold text-red-600 group-hover:text-red-700">Stop</span>
           </button>
         </div>
       </footer>

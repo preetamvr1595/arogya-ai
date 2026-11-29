@@ -22,7 +22,7 @@ export default function MobileTopBar({ dark = false }: { dark?: boolean }) {
   return (
     <div
       className={`sticky top-0 z-40 flex h-10 w-full items-center justify-between px-6 pt-1 text-xs select-none backdrop-blur-sm transition-colors ${
-        dark ? "bg-slate-950/80 text-white" : "bg-white/80 text-slate-800"
+        dark ? "bg-slate-950/80 text-white" : "bg-[#eaf2fb]/90 text-slate-800"
       }`}
     >
       {/* Time */}

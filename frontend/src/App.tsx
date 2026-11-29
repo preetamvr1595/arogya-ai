@@ -12,6 +12,7 @@ import MobileTopBar from "./components/MobileTopBar";
 import ArogyaSplash from "./components/ArogyaSplash";
 import { applyPrefs } from "./services/prefs";
 import { api } from "./services/api";
+import { auth } from "./services/auth";
 
 type Cfg = { gemini: boolean; sarvam: boolean; demo_mode: boolean; notes: { voice: string; llm: string } };
 
@@ -21,7 +22,7 @@ function Shell({ cfg, down }: { cfg: Cfg | null; down: boolean }) {
   const showNav = !pathname.startsWith("/talk") && !wide;
   return (
     <div className={`phone ${wide ? "wide" : ""}`}>
-      {!wide && <MobileTopBar dark={pathname.startsWith("/talk")} />}
+      {!wide && <MobileTopBar dark={false} />}
       {down && (
         <p role="alert" className="bg-red-600 p-2 text-center text-sm text-white">
           Can't reach the Arogya Connect server. Start the API (see README) and refresh.
@@ -57,26 +58,26 @@ function Shell({ cfg, down }: { cfg: Cfg | null; down: boolean }) {
 function MainApp() {
   const [cfg, setCfg] = useState<Cfg | null>(null);
   const [down, setDown] = useState(false);
-  const [splash, setSplash] = useState(() => {
-    try {
-      return !sessionStorage.getItem("arogya_splash_seen");
-    } catch {
-      return false;
-    }
-  });
+  const [splash, setSplash] = useState(() => !auth.isLoggedIn());
   const navigate = useNavigate();
+  const location = useLocation();
 
   useEffect(() => {
     applyPrefs();
     api.config().then(setCfg).catch(() => setDown(true));
+
+    // Requirement 4: If user is logged in, reloading the browser or returning navigates directly to Voice AI page (/talk)
+    if (auth.isLoggedIn()) {
+      setSplash(false);
+      if (location.pathname === "/") {
+        navigate("/talk", { replace: true });
+      }
+    } else {
+      setSplash(true);
+    }
   }, []);
 
   const handleSplashEnter = (target: "/" | "/talk" = "/talk") => {
-    try {
-      sessionStorage.setItem("arogya_splash_seen", "1");
-    } catch {
-      /* ignore */
-    }
     setSplash(false);
     navigate(target);
   };
