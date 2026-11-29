@@ -8,6 +8,7 @@ import Admin from "./pages/Admin";
 import Profile from "./pages/Profile";
 import Brief from "./pages/Brief";
 import BottomNav from "./components/BottomNav";
+import MobileTopBar from "./components/MobileTopBar";
 import ArogyaSplash from "./components/ArogyaSplash";
 import { applyPrefs } from "./services/prefs";
 import { api } from "./services/api";
@@ -20,6 +21,7 @@ function Shell({ cfg, down }: { cfg: Cfg | null; down: boolean }) {
   const showNav = !pathname.startsWith("/talk") && !wide;
   return (
     <div className={`phone ${wide ? "wide" : ""}`}>
+      {!wide && <MobileTopBar dark={pathname.startsWith("/talk")} />}
       {down && (
         <p role="alert" className="bg-red-600 p-2 text-center text-sm text-white">
           Can't reach the Arogya Connect server. Start the API (see README) and refresh.

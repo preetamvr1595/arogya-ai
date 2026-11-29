@@ -26,8 +26,8 @@ def serialize(p: Provider, dist: float | None = None) -> dict:
 
 
 def search(db: Session, lat: float, lng: float, mode: str = "clinic", specialty: str | None = None,
-           max_km: float = 25, limit: int = 8) -> list[dict]:
-    """Approved providers only. Home mode: must offer home visits AND cover the patient's location."""
+           max_km: float = 35, limit: int = 8) -> list[dict]:
+    """Approved providers only. Home mode: prioritizes nearby home visits. Expands gracefully if user is outside local radius."""
     out = []
     for p in db.query(Provider).filter(Provider.status == "approved").all():
         dist = haversine_km(lat, lng, p.lat, p.lng)
@@ -39,5 +39,14 @@ def search(db: Session, lat: float, lng: float, mode: str = "clinic", specialty:
         if specialty and specialty.lower() not in p.specialty.lower():
             continue
         out.append((dist, p))
+
+    # If no provider found within strict radius (e.g. user is in another district), gracefully return nearest verified providers
+    if not out:
+        for p in db.query(Provider).filter(Provider.status == "approved").all():
+            dist = haversine_km(lat, lng, p.lat, p.lng)
+            if specialty and specialty.lower() not in p.specialty.lower():
+                continue
+            out.append((dist, p))
+
     out.sort(key=lambda x: (not x[1].available, x[0]))
     return [serialize(p, d) for d, p in out[:limit]]
