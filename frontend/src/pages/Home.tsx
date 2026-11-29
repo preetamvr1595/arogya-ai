@@ -201,7 +201,7 @@ export default function Home({ notes }: { notes?: { voice: string; llm: string }
   return (
     <div className="w-full pb-10 bg-[#f8fafc] text-slate-800 min-h-full select-none">
       {/* 1. CareSync Top Header: Live Location + Profile + Greeting */}
-      <header className="bg-gradient-to-b from-[#1e5fa8] via-[#2167b5] to-[#184e8b] text-white pt-4 pb-10 px-4 shadow-lg relative overflow-hidden">
+      <header className="bg-gradient-to-b from-[#1e5fa8] via-[#2167b5] to-[#184e8b] text-white pt-4 pb-10 px-4 relative overflow-hidden">
         {/* Subtle decorative background watermarks */}
         <div className="absolute -top-12 -right-12 w-48 h-48 rounded-full bg-white/5 pointer-events-none blur-2xl" />
         <div className="absolute top-1/2 -left-10 w-36 h-36 rounded-full bg-cyan-400/10 pointer-events-none blur-xl" />
@@ -285,7 +285,7 @@ export default function Home({ notes }: { notes?: { voice: string; llm: string }
         </div>
 
         {/* Organic Fluid Cloud Wave with Live Undulating Motion */}
-        <div className="absolute -bottom-0.5 left-0 right-0 w-full overflow-hidden leading-none pointer-events-none z-10">
+        <div className="absolute -bottom-1 left-0 right-0 w-full overflow-hidden leading-none pointer-events-none z-10">
           <svg
             viewBox="0 0 1200 120"
             preserveAspectRatio="none"
