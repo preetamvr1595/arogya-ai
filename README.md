@@ -39,10 +39,25 @@ Deterministic Clinical Safety Engine (FastAPI)
 
 ```
 arogyaai/
-├── apps/
-│   └── web/              # React, TypeScript, TailwindCSS frontend
-├── services/
-│   └── api/              # FastAPI, SQLAlchemy, SQLite/PostgreSQL backend
+├── frontend/             # Web App (React 18, TypeScript, Vite, TailwindCSS 4)
+│   ├── src/
+│   │   ├── pages/        # Home, Talk (Voice Triage), Visit (GPS Tracking), Doctor, Admin
+│   │   ├── components/   # WavyHeader, VoiceOrb, MapView, ProviderCard, EmergencyModal
+│   │   ├── hooks/        # useVoice (multilingual STT/TTS engine)
+│   │   ├── services/     # api, commands, firstAid, i18n
+│   │   └── stores/       # session store
+│   ├── index.html        # Web app entrypoint (responsive mobile-first viewport)
+│   ├── vite.config.ts    # Vite bundler & API proxy configuration
+│   └── package.json
+├── backend/              # Pure Python Backend (FastAPI, Python 3.10+)
+│   ├── app/
+│   │   ├── ai/           # Conversation orchestrator, triage engine, safety rules, speech
+│   │   ├── api/routes/   # REST endpoints for triage, doctors, visits, emergencies
+│   │   ├── core/         # Configuration & security settings
+│   │   ├── db/           # SQLite / PostgreSQL models & seeding
+│   │   └── main.py       # FastAPI application entrypoint
+│   ├── tests/            # Pytest test suites (test_flow, test_safety)
+│   └── requirements.txt  # Pure Python dependencies
 ├── database/             # Database initialization and schemas
 ├── docs/                 # Technical specifications and guides
 ├── docker-compose.yml    # Container orchestration configuration
@@ -53,10 +68,10 @@ arogyaai/
 
 ## Getting Started
 
-### Backend Setup
+### Backend Setup (Pure Python)
 
 ```bash
-cd services/api
+cd backend
 python -m venv .venv
 
 # Activate environment:
@@ -69,10 +84,10 @@ uvicorn app.main:app --reload --port 8000
 
 The interactive API documentation is available at `http://localhost:8000/docs`.
 
-### Frontend Setup
+### Frontend Setup (Web App)
 
 ```bash
-cd apps/web
+cd frontend
 npm install
 npm run dev
 ```

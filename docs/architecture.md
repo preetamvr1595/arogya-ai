@@ -4,15 +4,15 @@ Talk (Kannada / Hindi / English, mixed) -> contextual questions -> safe self-car
 
 ## Run (no API keys needed)
 ```bash
-# terminal 1 - API
-cd services/api && python -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
+# terminal 1 - Pure Python API
+cd backend && python -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
-# terminal 2 - web
-cd apps/web && npm install && npm run dev      # http://localhost:5173
+# terminal 2 - Web App
+cd frontend && npm install && npm run dev      # http://localhost:5173
 ```
 Or: `docker compose up --build` -> http://localhost:8080 (untested in the build session; see notes).
 
-Tests: `cd services/api && pytest`
+Tests: `cd backend && pytest`
 
 ## Demo logins
 - Doctor: registration `DEMO-0001`, phone `+91 00000 00001` (Bengaluru demo doctor). `DEMO-0006` / `+91 00000 00006` is Davangere, `DEMO-0011` / `+91 00000 00011` Jaipur.
