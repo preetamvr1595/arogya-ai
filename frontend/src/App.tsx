@@ -27,26 +27,28 @@ function Shell({ cfg, down }: { cfg: Cfg | null; down: boolean }) {
           Can't reach the Arogya Connect server. Start the API (see README) and refresh.
         </p>
       )}
-      <Routes>
-        <Route path="/" element={<Home notes={cfg?.notes} />} />
-        <Route path="/talk" element={<Talk cfg={cfg ?? { sarvam: false, gemini: false }} />} />
-        <Route path="/visit/:id" element={<Visit />} />
-        <Route path="/doctor" element={<Doctor />} />
-        <Route path="/admin" element={<Admin />} />
-        <Route path="/me" element={<Profile />} />
-        <Route path="/brief" element={<Brief />} />
-        <Route
-          path="*"
-          element={
-            <p className="p-6">
-              Page not found.{" "}
-              <Link className="font-semibold text-primary underline" to="/">
-                Go home
-              </Link>
-            </p>
-          }
-        />
-      </Routes>
+      <div className="flex-1 w-full overflow-y-auto overflow-x-hidden relative flex flex-col">
+        <Routes>
+          <Route path="/" element={<Home notes={cfg?.notes} />} />
+          <Route path="/talk" element={<Talk cfg={cfg ?? { sarvam: false, gemini: false }} />} />
+          <Route path="/visit/:id" element={<Visit />} />
+          <Route path="/doctor" element={<Doctor />} />
+          <Route path="/admin" element={<Admin />} />
+          <Route path="/me" element={<Profile />} />
+          <Route path="/brief" element={<Brief />} />
+          <Route
+            path="*"
+            element={
+              <p className="p-6">
+                Page not found.{" "}
+                <Link className="font-semibold text-primary underline" to="/">
+                  Go home
+                </Link>
+              </p>
+            }
+          />
+        </Routes>
+      </div>
       {showNav && <BottomNav />}
     </div>
   );

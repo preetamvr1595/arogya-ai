@@ -199,7 +199,7 @@ export default function Home({ notes }: { notes?: { voice: string; llm: string }
   );
 
   return (
-    <div className="w-full pb-28 bg-[#f8fafc] text-slate-800 min-h-screen select-none">
+    <div className="w-full pb-10 bg-[#f8fafc] text-slate-800 min-h-full select-none">
       {/* 1. CareSync Top Header: Live Location + Profile + Greeting */}
       <header className="bg-gradient-to-b from-[#1e5fa8] to-[#184e8b] text-white pt-4 pb-6 px-4 rounded-b-[32px] shadow-lg relative overflow-hidden">
         {/* Subtle decorative background watermarks */}

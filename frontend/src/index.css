@@ -62,9 +62,10 @@ html.easy { font-size: 20px; }
   width: 100%;
   max-width: 430px;
   min-height: 100vh;
+  height: 100vh;
   background: var(--color-cream);
   position: relative;
-  overflow-x: hidden;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
 }
@@ -84,11 +85,10 @@ html.easy { font-size: 20px; }
     border-radius: 44px;
     height: 92vh;
     max-height: 890px;
-    overflow-y: auto;
-    overflow-x: hidden;
+    overflow: hidden;
   }
   /* Hide scrollbar for native app feel */
-  .phone::-webkit-scrollbar {
+  .phone ::-webkit-scrollbar {
     display: none;
   }
   .phone {
@@ -104,6 +104,8 @@ html.easy { font-size: 20px; }
   border: none;
   height: auto;
   max-height: none;
+  min-height: 100vh;
+  overflow-y: auto;
 }
 
 .card-shadow { box-shadow: 0 4px 16px rgba(30, 95, 168, 0.08); }

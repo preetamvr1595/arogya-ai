@@ -6,38 +6,39 @@ export default function BottomNav() {
   const { pathname } = useLocation();
 
   return (
-    <nav
-      aria-label="Bottom Navigation"
-      className="fixed bottom-0 left-1/2 z-40 w-full max-w-[430px] -translate-x-1/2 select-none"
-    >
-      <div className="relative w-full">
-        {/* Scooped Center Curve SVG Background */}
-        <div className="absolute inset-0 top-0 h-[72px] pointer-events-none drop-shadow-[0_-6px_16px_rgba(15,23,42,0.08)]">
+    <div className="relative w-full z-40 shrink-0 select-none bg-transparent">
+      {/* Container with exact height of bottom bar */}
+      <div className="relative w-full h-[76px]">
+        {/* Solid White Background with Scooped Notch SVG */}
+        <div className="absolute inset-0 top-0 w-full h-[76px] pointer-events-none">
           <svg
-            className="w-full h-full fill-white"
-            viewBox="0 0 375 72"
+            className="w-full h-full drop-shadow-[0_-6px_16px_rgba(15,23,42,0.08)]"
+            viewBox="0 0 400 76"
             preserveAspectRatio="none"
           >
-            {/* Scooped notch in the middle for Center FAB */}
-            <path d="M 0 16 C 0 7.16 7.16 0 16 0 L 128 0 C 142 0 150 12 156 22 C 164 36 174 44 187.5 44 C 201 44 211 36 219 22 C 225 12 233 0 247 0 L 359 0 C 367.84 0 375 7.16 375 16 L 375 72 L 0 72 Z" />
+            {/* Smooth scooped notch in the center for the elevated Mic FAB */}
+            <path
+              d="M 0 16 Q 0 0 16 0 L 152 0 C 168 0, 170 38, 200 38 C 230 38, 232 0, 248 0 L 384 0 Q 400 0 400 16 L 400 76 L 0 76 Z"
+              fill="#ffffff"
+            />
           </svg>
         </div>
 
-        {/* Floating Center Mic FAB (Action Focused • Bold • Creative) */}
-        <div className="absolute left-1/2 -top-6 -translate-x-1/2 z-50">
+        {/* Elevated Floating Center Mic FAB (Matching Image 2) */}
+        <div className="absolute left-1/2 -top-5 -translate-x-1/2 z-50">
           <NavLink
             to="/talk"
             aria-label="Start Voice AI Consultation"
             className="group relative flex flex-col items-center justify-center outline-none"
           >
-            {/* Outer animated halo ring */}
-            <span className="absolute -inset-1 rounded-full bg-gradient-to-tr from-blue-600 via-indigo-500 to-cyan-400 opacity-60 blur-md group-hover:opacity-100 transition duration-300 animate-pulse" />
+            {/* Outer glowing pulsing halo */}
+            <span className="absolute -inset-1 rounded-full bg-gradient-to-tr from-blue-600 via-indigo-500 to-cyan-400 opacity-70 blur-md group-hover:opacity-100 transition duration-300 animate-pulse" />
 
-            {/* Center elevated button (Replaced + icon with Mic icon as requested) */}
+            {/* Elevated circular Mic button with crisp white ring */}
             <div
-              className={`relative grid h-14 w-14 place-items-center rounded-full shadow-[0_8px_20px_rgba(79,70,229,0.45)] transition-all duration-300 group-hover:scale-105 active:scale-95 ${
+              className={`relative grid h-14 w-14 place-items-center rounded-full ring-4 ring-white shadow-[0_8px_24px_rgba(79,70,229,0.4)] transition-all duration-300 group-hover:scale-105 active:scale-95 ${
                 pathname === "/talk"
-                  ? "bg-gradient-to-tr from-cyan-500 to-blue-600 text-white ring-4 ring-cyan-400/40"
+                  ? "bg-gradient-to-tr from-cyan-500 to-blue-600 text-white"
                   : "bg-gradient-to-tr from-indigo-600 via-blue-600 to-indigo-700 text-white"
               }`}
             >
@@ -47,7 +48,7 @@ export default function BottomNav() {
         </div>
 
         {/* 4 Bottom Tab Items with Icons & Labels */}
-        <div className="relative z-10 flex h-[72px] items-center justify-between px-6 pt-1 text-[11px] font-semibold text-slate-400">
+        <div className="relative z-10 flex h-[76px] items-center justify-between px-6 pt-1 text-[11px] font-semibold text-slate-400">
           {/* 1. Home */}
           <NavLink
             to="/"
@@ -62,7 +63,7 @@ export default function BottomNav() {
             <span>Home</span>
           </NavLink>
 
-          {/* 2. Doctors / Explore */}
+          {/* 2. Doctors */}
           <NavLink
             to="/#doctors"
             onClick={(e) => {
@@ -111,6 +112,6 @@ export default function BottomNav() {
           </NavLink>
         </div>
       </div>
-    </nav>
+    </div>
   );
 }
