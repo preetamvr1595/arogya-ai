@@ -49,11 +49,11 @@ def reset(session_id: str):
 
 
 @router.post("/stt")
-async def stt(file: UploadFile = File(...)):
+async def stt(file: UploadFile = File(...), language_code: str = Form("unknown")):
     if not sarvam.available():
         raise HTTPException(503, "Sarvam key not configured - use browser speech recognition")
     try:
-        return await sarvam.transcribe(await file.read(), file.filename or "audio.webm", file.content_type or "audio/webm")
+        return await sarvam.transcribe(await file.read(), file.filename or "audio.webm", file.content_type or "audio/webm", language_code)
     except httpx.HTTPError as e:
         raise HTTPException(502, f"Speech service error: {e}")
 
@@ -121,47 +121,66 @@ async def analyze_vision(req: VisionAnalyzeRequest):
     ctx = (req.context or "").lower()
     lang = req.language or "en-IN"
 
-    # Multimodal clinical vision reasoning (Offline / Demo or Live Model)
-    if "bite" in ctx or "insect" in ctx or "kaadide" in ctx:
-        obs = ["localized erythematous puncture site", "mild surrounding edematous swelling"]
-        unc = ["exact insect species or venom status cannot be confirmed from image alone"]
-        fol = ["Is the swelling increasing, or are you feeling any dizziness, nausea, or breathing issues?"]
-        if lang == "kn-IN":
-            reply = "ನಾನು ಬಾಧಿತ ಜಾಗದಲ್ಲಿ ಕೆಂಪಾಗುವಿಕೆ ಮತ್ತು ಸಣ್ಣ ಊತವನ್ನು ಕಾಣುತ್ತಿದ್ದೇನೆ. ಕೀಟದ ನಿಖರ ಕಾರಣ ತಿಳಿಯಲು ಸಾಧ್ಯವಿಲ್ಲ. ಊತ ಹೆಚ್ಚಾಗುತ್ತಿದೆಯೇ ಅಥವಾ ಉಸಿರಾಟದ ತೊಂದರೆ ಇದೆಯೇ?"
-        elif lang == "hi-IN":
-            reply = "मुझे त्वचा पर लालिमा और हल्की सूजन दिखाई दे रही है। कीट का प्रकार केवल फोटो से तय नहीं हो सकता। क्या सूजन बढ़ रही है या सांस लेने में कोई तकलीफ है?"
+    obs = None
+    unc = None
+    fol = None
+    reply = None
+
+    # Try live Gemini Multimodal Vision AI first
+    from app.ai.llm import gemini_client
+    if gemini_client.available():
+        try:
+            v_res = await gemini_client.analyze_vision(req.image_base64, req.context, lang)
+            if v_res and isinstance(v_res, dict) and v_res.get("assistant_text"):
+                obs = v_res.get("observations", ["visible skin erythema and mild inflammation"])
+                unc = v_res.get("uncertainties", ["visual inspection alone cannot replace an in-person clinical exam"])
+                fol = v_res.get("follow_up", ["Is the swelling spreading, or are you experiencing any difficulty breathing or dizziness?"])
+                reply = v_res.get("assistant_text")
+        except Exception as e:
+            log.warning("Gemini vision analysis failed (%s); using clinical rules fallback", e)
+
+    # Deterministic clinical vision reasoning fallback
+    if not obs or not reply:
+        if "bite" in ctx or "insect" in ctx or "kaadide" in ctx:
+            obs = ["localized erythematous puncture site", "mild surrounding edematous swelling"]
+            unc = ["exact insect species or venom status cannot be confirmed from image alone"]
+            fol = ["Is the swelling increasing, or are you feeling any dizziness, nausea, or breathing issues?"]
+            if lang == "kn-IN":
+                reply = "ನಾನು ಬಾಧಿತ ಜಾಗದಲ್ಲಿ ಕೆಂಪಾಗುವಿಕೆ ಮತ್ತು ಸಣ್ಣ ಊತವನ್ನು ಕಾಣುತ್ತಿದ್ದೇನೆ. ಕೀಟದ ನಿಖರ ಕಾರಣ ತಿಳಿಯಲು ಸಾಧ್ಯವಿಲ್ಲ. ಊತ ಹೆಚ್ಚಾಗುತ್ತಿದೆಯೇ ಅಥವಾ ಉಸಿರಾಟದ ತೊಂದರೆ ಇದೆಯೇ?"
+            elif lang == "hi-IN":
+                reply = "मुझे त्वचा पर लालिमा और हल्की सूजन दिखाई दे रही है। कीट का प्रकार केवल फोटो से तय नहीं हो सकता। क्या सूजन बढ़ रही है या सांस लेने में कोई तकलीफ है?"
+            else:
+                reply = "I can see localized swelling and redness. I can't determine the exact cause from the image alone. Is the swelling increasing or spreading?"
+        elif "wound" in ctx or "cut" in ctx or "bleeding" in ctx or "gaaya" in ctx:
+            obs = ["superficial epidermal abrasion/cut", "mild capillary erythema with no active arterial bleeding"]
+            unc = ["depth of dermal tissue involvement cannot be definitively assessed"]
+            fol = ["Has the bleeding stopped completely, and when was your last tetanus toxoid injection?"]
+            if lang == "kn-IN":
+                reply = "ಚರ್ಮದ ಮೇಲೆ ಸಣ್ಣ ಗಾಯ ಮತ್ತು ಕೆಂಪು ಗುರುತು ಕಾಣುತ್ತಿದೆ. ರಕ್ತಸ್ರಾವ ನಿಂತಿದೆಯೇ ಮತ್ತು ಇತ್ತೀಚೆಗೆ ಧನುರ್ವಾಯು (Tetanus) ಚುಚ್ಚುಮದ್ದು ತೆಗೆದುಕೊಂಡಿದ್ದೀರಾ?"
+            elif lang == "hi-IN":
+                reply = "मुझे त्वचा पर हल्की चोट और लाली दिख रही है। क्या खून बहना पूरी तरह बंद हो गया है, और क्या आपने टिटनेस का इंजेक्शन लगवाया है?"
+            else:
+                reply = "I can see a visible superficial wound with localized redness. Has the bleeding stopped, and when was your last tetanus shot?"
+        elif "burn" in ctx:
+            obs = ["first-degree epidermal erythema", "localized thermal irritation without extensive blistering"]
+            unc = ["exact thermal burn depth requires direct clinical inspection"]
+            fol = ["Have you cooled the area under gentle room-temperature running water?"]
+            if lang == "kn-IN":
+                reply = "ಸುಟ್ಟ ಜಾಗದಲ್ಲಿ ಕೆಂಪಾಗುವಿಕೆ ಕಾಣುತ್ತಿದೆ. ತಂಪಾದ ನೀರಿನಿಂದ ತೊಳೆದಿದ್ದೀರಾ? ಗುಳ್ಳೆಗಳು ಬರುತ್ತಿವೆಯೇ?"
+            elif lang == "hi-IN":
+                reply = "जली हुई जगह पर लालिमा दिखाई दे रही है। क्या आपने इसे नल के बहते सामान्य पानी से ठंडा किया है?"
+            else:
+                reply = "I can see localized burn erythema. Have you cooled the area with room-temperature running water?"
         else:
-            reply = "I can see localized swelling and redness. I can't determine the exact cause from the image alone. Is the swelling increasing or spreading?"
-    elif "wound" in ctx or "cut" in ctx or "bleeding" in ctx or "gaaya" in ctx:
-        obs = ["superficial epidermal abrasion/cut", "mild capillary erythema with no active arterial bleeding"]
-        unc = ["depth of dermal tissue involvement cannot be definitively assessed"]
-        fol = ["Has the bleeding stopped completely, and when was your last tetanus toxoid injection?"]
-        if lang == "kn-IN":
-            reply = "ಚರ್ಮದ ಮೇಲೆ ಸಣ್ಣ ಗಾಯ ಮತ್ತು ಕೆಂಪು ಗುರುತು ಕಾಣುತ್ತಿದೆ. ರಕ್ತಸ್ರಾವ ನಿಂತಿದೆಯೇ ಮತ್ತು ಇತ್ತೀಚೆಗೆ ಧನುರ್ವಾಯು (Tetanus) ಚುಚ್ಚುಮದ್ದು ತೆಗೆದುಕೊಂಡಿದ್ದೀರಾ?"
-        elif lang == "hi-IN":
-            reply = "मुझे त्वचा पर हल्की चोट और लाली दिख रही है। क्या खून बहना पूरी तरह बंद हो गया है, और क्या आपने टिटनेस का इंजेक्शन लगवाया है?"
-        else:
-            reply = "I can see a visible superficial wound with localized redness. Has the bleeding stopped, and when was your last tetanus shot?"
-    elif "burn" in ctx:
-        obs = ["first-degree epidermal erythema", "localized thermal irritation without extensive blistering"]
-        unc = ["exact thermal burn depth requires direct clinical inspection"]
-        fol = ["Have you cooled the area under gentle room-temperature running water?"]
-        if lang == "kn-IN":
-            reply = "ಸುಟ್ಟ ಜಾಗದಲ್ಲಿ ಕೆಂಪಾಗುವಿಕೆ ಕಾಣುತ್ತಿದೆ. ತಂಪಾದ ನೀರಿನಿಂದ ತೊಳೆದಿದ್ದೀರಾ? ಗುಳ್ಳೆಗಳು ಬರುತ್ತಿವೆಯೇ?"
-        elif lang == "hi-IN":
-            reply = "जली हुई जगह पर लालिमा दिखाई दे रही है। क्या आपने इसे नल के बहते सामान्य पानी से ठंडा किया है?"
-        else:
-            reply = "I can see localized burn erythema. Have you cooled the area with room-temperature running water?"
-    else:
-        obs = ["localized swelling", "visible skin erythema and mild inflammation"]
-        unc = ["exact medical cause cannot be determined from a single photographic angle"]
-        fol = ["Is the affected area warm to touch, painful, or spreading to adjacent skin?"]
-        if lang == "kn-IN":
-            reply = "ನಾನು ಬಾಧಿತ ಜಾಗದಲ್ಲಿ ಊತ ಮತ್ತು ಕೆಂಪಾಗಿರುವುದನ್ನು ಗಮನಿಸಿದ್ದೇನೆ. ಈ ಜಾಗ ಬಿಸಿಯಾಗಿದೆಯೇ ಅಥವಾ ಮುಟ್ಟಿದರೆ ನೋವಾಗುತ್ತಿದೆಯೇ?"
-        elif lang == "hi-IN":
-            reply = "मुझे प्रभावित हिस्से पर हल्की सूजन और लाली दिखाई दे रही है। क्या यह जगह छूने पर गर्म लग रही है या दर्द हो रहा है?"
-        else:
-            reply = "I can see visible localized swelling and redness. I can't determine the exact cause from the image. Is the swelling increasing or tender to touch?"
+            obs = ["localized swelling", "visible skin erythema and mild inflammation"]
+            unc = ["exact medical cause cannot be determined from a single photographic angle"]
+            fol = ["Is the affected area warm to touch, painful, or spreading to adjacent skin?"]
+            if lang == "kn-IN":
+                reply = "ನಾನು ಬಾಧಿತ ಜಾಗದಲ್ಲಿ ಊತ ಮತ್ತು ಕೆಂಪಾಗಿರುವುದನ್ನು ಗಮನಿಸಿದ್ದೇನೆ. ಈ ಜಾಗ ಬಿಸಿಯಾಗಿದೆಯೇ ಅಥವಾ ಮುಟ್ಟಿದರೆ ನೋವಾಗುತ್ತಿದೆಯೇ?"
+            elif lang == "hi-IN":
+                reply = "मुझे प्रभावित हिस्से पर हल्की सूजन और लाली दिखाई दे रही है। क्या यह जगह छूने पर गर्म लग रही है या दर्द हो रहा है?"
+            else:
+                reply = "I can see visible localized swelling and redness. I can't determine the exact cause from the image. Is the swelling increasing or tender to touch?"
 
     # Update conversation history in session store to fuse vision context
     state = session_store.load(req.session_id)

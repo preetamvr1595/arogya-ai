@@ -1,7 +1,15 @@
 import { create } from "zustand";
 import type { Action, Provider, Turn } from "../services/api";
 
-export type Msg = { id: number; role: "user" | "assistant"; text: string; lang?: string };
+export type Msg = {
+  id: number;
+  role: "user" | "assistant";
+  text: string;
+  lang?: string;
+  image?: string;
+  action?: Action;
+  translation?: string;
+};
 export type Phase = "idle" | "listening" | "thinking" | "speaking";
 export type Loc = { lat: number; lng: number; demo?: boolean };
 
@@ -38,7 +46,17 @@ export const useSession = create<S>((set, get) => ({
   add: (m) => set((s) => ({ messages: [...s.messages, { ...m, id: ++n }] })),
   setPhase: (phase) => set({ phase }),
   applyTurn: (t) => {
-    get().add({ role: "assistant", text: t.assistant_text, lang: t.language });
+    if (t.user_translation) {
+      const msgs = [...get().messages];
+      for (let i = msgs.length - 1; i >= 0; i--) {
+        if (msgs[i].role === "user") {
+          msgs[i] = { ...msgs[i], translation: t.user_translation };
+          break;
+        }
+      }
+      set({ messages: msgs });
+    }
+    get().add({ role: "assistant", text: t.assistant_text, lang: t.language, action: t.action });
     set({
       urgency: t.urgency, state: t.state, language: t.language, engine: t.engine,
       guidance: t.guidance.length ? t.guidance : get().guidance,

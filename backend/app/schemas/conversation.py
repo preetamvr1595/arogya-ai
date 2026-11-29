@@ -22,8 +22,9 @@ class LLMOutput(BaseModel):
     warning_signals: list[str] = Field(default_factory=list)
     recommended_action: Literal[
         "ask_follow_up", "give_self_care", "offer_care_options",
-        "find_clinic", "find_home_visit", "none"] = "ask_follow_up"
+        "find_clinic", "find_home_visit", "camera_offer", "none"] = "ask_follow_up"
     emotion: Literal["calm", "worried", "distressed", "confused", "unknown"] = "unknown"
+    user_translation: str | None = None
 
 
 class TurnRequest(BaseModel):
@@ -49,3 +50,5 @@ class TurnResponse(BaseModel):
     guidance: list[dict[str, Any]] = Field(default_factory=list)
     engine: str = "demo"
     safety_reasons: list[str] = Field(default_factory=list)
+    user_translation: str | None = None
+    audio_base64: str | None = None

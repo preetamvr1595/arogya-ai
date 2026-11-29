@@ -68,7 +68,7 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
   const [consultationPhotos, setConsultationPhotos] = useState<string[]>([]);
   const [visionObservations, setVisionObservations] = useState<string[]>([]);
   const endRef = useRef<HTMLDivElement>(null);
-  const respondRef = useRef<((t: string) => Promise<void>) | null>(null);
+  const respondRef = useRef<((t: string, detectedLang?: string) => Promise<void>) | null>(null);
   const orbRef = useRef<SpeakingOrbHandle>(null);
 
   const orbPhase: ExtendedOrbState = isAnalysingVision
@@ -127,11 +127,8 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
     async (msg: string, lang: string) => {
       useSession.getState().add({ role: "assistant", text: msg, lang });
       useSession.getState().setPhase("speaking");
-      if (orbRef.current) {
-        orbRef.current.say(msg);
-      } else {
-        await voice.speak(msg, lang);
-      }
+      await voice.speak(msg, lang, orbRef.current);
+      useSession.getState().setPhase("idle");
     },
     [voice]
   );
@@ -215,6 +212,11 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
     setShowCamera(false);
     setIsAnalysingVision(true);
     setConsultationPhotos((prev) => [...prev, base64Image]);
+    useSession.getState().add({
+      role: "user",
+      text: "Shared photo of affected area for clinical inspection",
+      image: base64Image,
+    });
     const S_curr = useSession.getState();
     const lang = S_curr.language;
 
@@ -233,12 +235,8 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
         lang: res.language,
       });
       useSession.getState().setPhase("speaking");
-      if (orbRef.current) {
-        orbRef.current.say(res.assistant_text);
-      } else {
-        await voice.speak(res.assistant_text, res.language);
-        useSession.getState().setPhase("idle");
-      }
+      await voice.speak(res.assistant_text, res.language, orbRef.current);
+      useSession.getState().setPhase("idle");
     } catch (e: any) {
       setIsAnalysingVision(false);
       setErr(e.message || "Vision analysis failed");
@@ -247,7 +245,7 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
   };
 
   const respond = useCallback(
-    async (userText: string) => {
+    async (userText: string, detectedLang?: string) => {
       if (!userText.trim()) return;
       setErr("");
       const S_curr = useSession.getState();
@@ -322,25 +320,20 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
         }
       }
 
-      useSession.getState().add({ role: "user", text: userText });
+      useSession.getState().add({ role: "user", text: userText, lang: detectedLang || lang });
       useSession.getState().setPhase("thinking");
 
       try {
         const turn = await api.turn(
           S_curr.sessionId,
           userText,
-          langPref === "auto" ? undefined : langPref
+          langPref === "auto" ? detectedLang : langPref
         );
 
         const action = useSession.getState().applyTurn(turn);
         useSession.getState().setPhase("speaking");
-
-        if (orbRef.current) {
-          orbRef.current.say(turn.assistant_text);
-        } else {
-          await voice.speak(turn.assistant_text, turn.language);
-          useSession.getState().setPhase("idle");
-        }
+        await voice.speak(turn.assistant_text, turn.language, orbRef.current, turn.audio_base64);
+        useSession.getState().setPhase("idle");
 
         if (action.type === "camera_offer") {
           setCameraOffer(true);
@@ -375,11 +368,11 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
         /* ignore audio visualization error fallback */
       }
       voice.listen(
-        langPref === "auto" ? "en-IN" : langPref,
-        (transcript) => {
+        langPref,
+        (transcript, detectedLang) => {
           orbRef.current?.stopListen();
           if (transcript.trim()) {
-            void respond(transcript);
+            void respond(transcript, detectedLang);
           }
         },
         (err) => {
@@ -646,12 +639,19 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
               </p>
             ) : orbPhase === "listening" ? (
               <p className="text-xs text-[#0369a1] font-bold italic animate-pulse">
-                "Listening in {langPref === "auto" ? "any language" : langPref}..."
+                {voice.interim ? `"${voice.interim}..."` : `"Listening in ${langPref === "auto" ? "any language" : langPref}..."`}
               </p>
             ) : lastUserMsg ? (
-              <p className="text-xs text-slate-600 line-clamp-2 font-medium">
-                You: "{lastUserMsg.text}"
-              </p>
+              <div className="space-y-0.5">
+                <p className="text-xs text-slate-600 line-clamp-2 font-medium">
+                  You: "{lastUserMsg.text}"
+                </p>
+                {lastUserMsg.translation && (
+                  <p className="text-[11px] text-[#0369a1] italic font-normal">
+                    "{lastUserMsg.translation}"
+                  </p>
+                )}
+              </div>
             ) : (
               <p className="text-xs text-slate-500 font-medium">
                 Speak symptoms or tap camera to show visible conditions
@@ -674,13 +674,38 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
                   className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-md active:scale-95 transition"
                 >
                   <Camera size={14} />
-                  <span>Show Camera</span>
+                  <span>Open camera</span>
                 </button>
                 <button
                   onClick={() => setCameraOffer(false)}
                   className="rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-200"
                 >
                   Describe by voice
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Care Options Interactive Banner */}
+          {lastAssistantMsg?.action?.type === "offer_care_options" && !S.providers.length && (
+            <div className="w-full mt-2 rounded-2xl bg-white/95 p-3.5 border border-blue-200 text-center animate-fadeIn shadow-lg">
+              <p className="text-xs font-bold text-slate-900 mb-2">
+                Would you like to connect with a healthcare professional?
+              </p>
+              <div className="flex items-center justify-center gap-2">
+                <button
+                  onClick={() => void loadProviders("clinic")}
+                  className="flex items-center gap-1.5 rounded-xl bg-slate-800 px-3 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-slate-700 active:scale-95 transition"
+                >
+                  <Navigation size={13} className="text-cyan-400" />
+                  <span>Find Nearby Clinic</span>
+                </button>
+                <button
+                  onClick={() => void loadProviders("home")}
+                  className="flex items-center gap-1.5 rounded-xl bg-[#0284c7] px-3 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-[#0369a1] active:scale-95 transition"
+                >
+                  <HomeIcon size={13} />
+                  <span>Home Doctor Visit</span>
                 </button>
               </div>
             </div>
@@ -846,16 +871,70 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
                 S.messages.map((m, i) => (
                   <div
                     key={i}
-                    className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}
+                    className={`flex flex-col ${m.role === "user" ? "items-end" : "items-start"}`}
                   >
+                    <span className="text-[10px] font-bold text-slate-400 mb-1 px-1">
+                      {m.role === "user"
+                        ? `User — speaking in ${
+                            m.lang?.includes("kn")
+                              ? "Kannada-English"
+                              : m.lang?.includes("hi")
+                              ? "Hindi-English"
+                              : "Voice"
+                          }`
+                        : "ArogyaAI"}
+                    </span>
                     <div
-                      className={`max-w-[85%] rounded-2xl p-3 text-xs ${
+                      className={`max-w-[88%] rounded-2xl p-3.5 text-xs ${
                         m.role === "user"
                           ? "bg-[#0284c7] text-white rounded-br-none shadow-sm"
-                          : "bg-white text-slate-800 rounded-bl-none border border-slate-200 shadow-sm"
+                          : "bg-slate-50 text-slate-800 rounded-bl-none border border-slate-200 shadow-sm"
                       }`}
                     >
-                      <p className="leading-relaxed">{m.text}</p>
+                      <p className="leading-relaxed font-medium">"{m.text}"</p>
+                      {m.translation && (
+                        <p className="mt-1.5 pt-1.5 border-t border-white/20 text-[11px] text-sky-100 italic font-normal">
+                          {m.translation}
+                        </p>
+                      )}
+                      {m.image && (
+                        <div className="mt-2 rounded-xl overflow-hidden border border-slate-700 bg-black">
+                          <img src={m.image} alt="Symptom evidence" className="w-full max-h-56 object-cover" />
+                          <p className="p-1.5 text-[10px] text-slate-400 text-center bg-slate-900/90 font-medium">
+                            Illustrative camera preview — user can capture, retake or cancel.
+                          </p>
+                        </div>
+                      )}
+                      {m.role === "assistant" && (m.action?.type === "camera_offer" || (cameraOffer && i === S.messages.length - 1)) && (
+                        <button
+                          onClick={() => {
+                            setShowChatDrawer(false);
+                            setShowCamera(true);
+                          }}
+                          className="mt-2.5 flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white shadow hover:bg-emerald-500 active:scale-95 transition"
+                        >
+                          <Camera size={14} />
+                          <span>Open camera</span>
+                        </button>
+                      )}
+                      {m.role === "assistant" && m.action?.type === "offer_care_options" && !S.providers.length && (
+                        <div className="mt-2.5 flex flex-wrap gap-2">
+                          <button
+                            onClick={() => void loadProviders("clinic")}
+                            className="flex items-center gap-1.5 rounded-xl bg-slate-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-600 active:scale-95 transition"
+                          >
+                            <Navigation size={13} className="text-cyan-400" />
+                            <span>Find Nearby Clinic</span>
+                          </button>
+                          <button
+                            onClick={() => void loadProviders("home")}
+                            className="flex items-center gap-1.5 rounded-xl bg-cyan-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-cyan-500 active:scale-95 transition"
+                          >
+                            <HomeIcon size={13} />
+                            <span>Home Doctor Visit</span>
+                          </button>
+                        </div>
+                      )}
                     </div>
                   </div>
                 ))

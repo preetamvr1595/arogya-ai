@@ -8,7 +8,7 @@ export type Action = { type: string; data: Record<string, any> };
 export type Turn = {
   session_id: string; assistant_text: string; language: string; urgency: string; state: Record<string, any>;
   action: Action; guidance: { title: string; steps: string[]; see_doctor_if: string[]; avoid: string[]; reviewed: string }[];
-  engine: string; safety_reasons: string[];
+  engine: string; safety_reasons: string[]; user_translation?: string; audio_base64?: string;
 };
 export type RouteInfo = { source: string; distance_km: number; duration_min: number; geometry: [number, number][]; steps: { text: string; distance_m: number }[] };
 export type DoctorRequest = {
@@ -48,8 +48,9 @@ export const api = {
   bookingStatus: (id: number, token: string) => req<any>(`/bookings/${id}`, { patientToken: token }),
   cancelBooking: (id: number, token: string) => req<any>(`/bookings/${id}/cancel`, { method: "POST", patientToken: token }),
   emergencyEvent: (session_id: string, consent: boolean, trigger: string) => req("/emergency/event", post({ session_id, consent, trigger })),
-  stt: async (blob: Blob) => {
+  stt: async (blob: Blob, lang?: string) => {
     const fd = new FormData(); fd.append("file", blob, "audio.webm");
+    if (lang && lang !== "auto") fd.append("language_code", lang);
     const r = await fetch("/api/stt", { method: "POST", body: fd });
     if (!r.ok) throw new Error("stt failed");
     return r.json() as Promise<{ text: string; language: string }>;

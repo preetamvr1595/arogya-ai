@@ -1,4 +1,4 @@
-# ArogyaAI
+# Arogyaconnect
 
 > Multilingual, voice-first community healthcare triage and telemedicine access platform.
 

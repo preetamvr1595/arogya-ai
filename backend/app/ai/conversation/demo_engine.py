@@ -100,17 +100,19 @@ def t(key: str, lang: str) -> str:
 
 
 def detect_language(text: str, hint: str | None = None) -> str:
+    if hint in ("kn-IN", "hi-IN"):
+        return hint
     if re.search(r"[ಀ-೿]", text):
         return "kn-IN"
     if re.search(r"[ऀ-ॿ]", text):
         return "hi-IN"
-    if hint in ("kn-IN", "hi-IN", "en-IN"):
-        return hint
     low = text.lower()
-    if re.search(r"\b(ide|agtide|nange|ninne|swalpa|maadi|beku|illa|houdu|tumba|yavaga)\b", low):
+    if re.search(r"\b(ide|agtide|nange|nanage|nanna|ninne|swalpa|maadi|madide|mele|kai|kannu|tale|suttu|novullide|novu|baavu|agide|baruttide|beku|illa|houdu|tumba|yavaga|hege|dayavittu|kelsa|oota|neeru|gottilla|yen|enu|yakendare|kaadide)\b", low):
         return "kn-IN"
-    if re.search(r"\b(hai|hain|mujhe|nahi|bukhar|kal|aaj|dard|kab|bahut|kripya)\b", low):
+    if re.search(r"\b(hai|hain|mujhe|mera|meri|nahi|bukhar|sujan|kaat|liya|ho|gaya|gayi|lag|raha|rahi|kal|aaj|dard|kab|bahut|bohot|kripya|kya|karna|chahiye|abhi|subah|shaam|dawa|goli|chakkar)\b", low):
         return "hi-IN"
+    if hint in ("en-IN",):
+        return hint
     return "en-IN"
 
 

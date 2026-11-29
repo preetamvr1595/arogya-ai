@@ -5,10 +5,17 @@ from sqlalchemy import (JSON, Boolean, DateTime, Float, ForeignKey, Integer,
 from sqlalchemy.orm import (DeclarativeBase, Mapped, mapped_column,
                             sessionmaker)
 
+from pathlib import Path
+
 from app.core.config import settings
 
-connect_args = {"check_same_thread": False} if settings.database_url.startswith("sqlite") else {}
-engine = create_engine(settings.database_url, connect_args=connect_args, pool_pre_ping=True)
+db_url = settings.database_url
+if db_url.startswith("sqlite:///./") or db_url in ("sqlite:///arogyaai.db", "sqlite://arogyaai.db"):
+    db_file = Path(__file__).resolve().parent.parent.parent / "arogyaai.db"
+    db_url = f"sqlite:///{db_file.as_posix()}"
+
+connect_args = {"check_same_thread": False} if db_url.startswith("sqlite") else {}
+engine = create_engine(db_url, connect_args=connect_args, pool_pre_ping=True)
 SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
 
 
