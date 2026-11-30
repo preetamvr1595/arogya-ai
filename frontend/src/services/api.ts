@@ -24,11 +24,13 @@ export type VisionResult = {
   language: string;
 };
 
+const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
+
 async function req<T>(path: string, opts: RequestInit & { token?: string; patientToken?: string } = {}): Promise<T> {
   const headers: Record<string, string> = { "Content-Type": "application/json", ...(opts.headers as any) };
   if (opts.token) headers["Authorization"] = `Bearer ${opts.token}`;
   if (opts.patientToken) headers["X-Patient-Token"] = opts.patientToken;
-  const r = await fetch(`/api${path}`, { ...opts, headers });
+  const r = await fetch(`${API_BASE}/api${path}`, { ...opts, headers });
   if (!r.ok) {
     let msg = r.statusText;
     try { const j = await r.json(); msg = typeof j.detail === "string" ? j.detail : JSON.stringify(j.detail); } catch { /* ignore */ }
@@ -54,7 +56,7 @@ export const api = {
   stt: async (blob: Blob, lang?: string) => {
     const fd = new FormData(); fd.append("file", blob, "audio.webm");
     if (lang && lang !== "auto") fd.append("language_code", lang);
-    const r = await fetch("/api/stt", { method: "POST", body: fd });
+    const r = await fetch(`${API_BASE}/api/stt`, { method: "POST", body: fd });
     if (!r.ok) throw new Error("stt failed");
     return r.json() as Promise<{ text: string; language: string }>;
   },
