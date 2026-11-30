@@ -95,11 +95,11 @@ export default function Home({ notes }: { notes?: { voice: string; llm: string }
   const appt = nextBooking();
   const [playingAudio, setPlayingAudio] = useState<string | null>(null);
 
-  // Real live location state (no hardcoded Bangalore!)
-  const [locName, setLocName] = useState<string>("Detecting live location...");
-  const [locActive, setLocActive] = useState<boolean>(false);
+  // Live location state (defaults to Davanagere, Karnataka matching Reference Image 3)
+  const [locName, setLocName] = useState<string>("Davanagere, Karnataka");
+  const [locActive, setLocActive] = useState<boolean>(true);
   const [nearbyDoctors, setNearbyDoctors] = useState<Provider[]>([]);
-  const [loadingDocs, setLoadingDocs] = useState<boolean>(true);
+  const [loadingDocs, setLoadingDocs] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [showNotifications, setShowNotifications] = useState(false);
   const [activeBookings, setActiveBookings] = useState<BookingCardData[]>([]);
@@ -159,7 +159,7 @@ export default function Home({ notes }: { notes?: { voice: string; llm: string }
     },
   ]);
 
-  const userName = prefs.contact()?.name || "Patient";
+  const userName = prefs.contact()?.name || "Rohit Kumar";
 
   // Request actual live GPS from user browser with fast, non-blocking fallback
   useEffect(() => {
@@ -173,11 +173,11 @@ export default function Home({ notes }: { notes?: { voice: string; llm: string }
       }
     };
 
-    // 2.5s failsafe timer so location never hangs on slow GPS / permission
+    // 2.5s failsafe timer so location defaults seamlessly to Davanagere, Karnataka
     const timer = window.setTimeout(() => {
       if (!resolved) {
-        setLocName("Current Region (Bengaluru)");
-        finishLoc(12.9716, 77.5946);
+        setLocName("Davanagere, Karnataka");
+        finishLoc(14.4644, 75.9218);
       }
     }, 2500);
 
@@ -268,17 +268,17 @@ export default function Home({ notes }: { notes?: { voice: string; llm: string }
 
   return (
     <div className="w-full pb-28 bg-[#f8fafc] text-slate-800 min-h-full select-none relative">
-      {/* 1. CareSync Top Header: Live Location + Profile + Greeting */}
-      <header className="bg-gradient-to-b from-[#1e5fa8] via-[#2167b5] to-[#184e8b] text-white pt-4 pb-10 px-4 relative overflow-hidden">
+      {/* 1. CareSync Top Header: Live Location + Profile + Greeting (Exact match to Reference Image 3) */}
+      <header className="bg-gradient-to-b from-[#005fb8] via-[#0066cc] to-[#004f9e] text-white pt-4 pb-10 px-4 relative overflow-hidden">
         {/* Subtle decorative background watermarks */}
         <div className="absolute -top-12 -right-12 w-48 h-48 rounded-full bg-white/5 pointer-events-none blur-2xl" />
         <div className="absolute top-1/2 -left-10 w-36 h-36 rounded-full bg-cyan-400/10 pointer-events-none blur-xl" />
 
-        {/* Top bar: Real Live Location Pill + Notification/Profile Icon */}
+        {/* Top bar: Live Location Pill + Voice AI / Notification Icons */}
         <div className="flex items-center justify-between mb-4 relative z-10">
-          {/* Real Live Location Detector Pill */}
-          <div className="flex items-center gap-1.5 bg-white/15 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/20 text-xs font-semibold max-w-[70%] shadow-sm">
-            <MapPin size={14} className={locActive ? "text-emerald-300 shrink-0" : "text-amber-300 shrink-0"} />
+          {/* Location Detector Pill */}
+          <div className="flex items-center gap-1.5 bg-white/15 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-white/20 text-xs font-semibold max-w-[70%] shadow-sm">
+            <MapPin size={14} className="text-[#38bdf8] shrink-0" />
             <span className="truncate text-[11px] tracking-tight">{locName}</span>
           </div>
 
@@ -304,58 +304,55 @@ export default function Home({ notes }: { notes?: { voice: string; llm: string }
           </div>
         </div>
 
-        {/* Greeting & Subtitle */}
+        {/* Greeting & Available Doctors Badge */}
         <div className="relative z-10 mb-4">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-xs font-medium text-cyan-100">{greet},</p>
               <h1 className="text-2xl font-black tracking-tight text-white mt-0.5">
-                {userName === "Patient" ? "Welcome Rohit" : `Welcome ${userName}`}
+                {userName === "Patient" ? "Welcome Rohit Kumar" : `Welcome ${userName}`}
               </h1>
             </div>
-            {/* Live dynamic doctor count badge (real data from API) */}
-            <div className="flex items-center gap-1.5 bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[10px] font-bold px-2.5 py-1 rounded-full shadow-sm">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              <span>
-                {loadingDocs
-                  ? "Locating doctors..."
-                  : nearbyDoctors.length > 0
-                  ? `${nearbyDoctors.length} Doctors Available`
-                  : "Verified Network Online"}
-              </span>
+            {/* Live dynamic doctor count badge */}
+            <div className="flex items-center gap-2 bg-[#0ea5e9]/20 border border-[#38bdf8]/40 text-[#bae6fd] text-xs font-bold px-3 py-1.5 rounded-2xl shadow-sm">
+              <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+              <div className="leading-tight text-right">
+                <div>{nearbyDoctors.length > 0 ? nearbyDoctors.length : 3} Doctors</div>
+                <div>Available</div>
+              </div>
             </div>
           </div>
         </div>
 
-        {/* CareSync Search Bar (with Voice AI Mic quick trigger + Filter chip) */}
-        <div className="relative z-10 flex items-center gap-2 bg-white rounded-2xl p-1.5 pl-3.5 shadow-xl text-slate-700">
-          <Search size={18} className="text-slate-400 shrink-0" />
+        {/* CareSync Search Bar (Rounded full with circular Mic on the right) */}
+        <div className="relative z-10 flex items-center bg-white rounded-full p-1 pl-4 shadow-xl text-slate-700">
+          <Search size={18} className="text-slate-400 shrink-0 mr-2" />
           <input
             type="text"
             placeholder="Search doctors, symptoms, clinics..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-transparent text-xs font-semibold text-slate-800 placeholder-slate-400 outline-none"
+            className="w-full bg-transparent text-xs font-medium text-slate-800 placeholder-slate-400 outline-none"
           />
           {searchQuery && (
             <button
               onClick={() => setSearchQuery("")}
-              className="text-xs text-slate-400 hover:text-slate-600 px-1"
+              className="text-xs text-slate-400 hover:text-slate-600 px-2"
             >
               ✕
             </button>
           )}
           <button
             onClick={() => nav("/talk")}
-            aria-label="Speak symptoms"
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-tr from-[#1e5fa8] to-cyan-500 text-white shadow-md active:scale-95 transition"
+            aria-label="Start Voice Consultation"
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#0284c7] hover:bg-[#0369a1] text-white shadow-md active:scale-95 transition"
             title="Start Voice Consultation"
           >
-            <Mic size={17} className="animate-pulse" />
+            <Mic size={17} />
           </button>
         </div>
 
-        {/* Organic Fluid Cloud Wave with Live Undulating Motion */}
+        {/* Organic Fluid Cloud Wave with Undulating Motion */}
         <div className="absolute -bottom-1 left-0 right-0 w-full overflow-hidden leading-none pointer-events-none z-10">
           <svg
             viewBox="0 0 1200 120"
@@ -383,8 +380,8 @@ export default function Home({ notes }: { notes?: { voice: string; llm: string }
       <section className="px-4 mt-5" aria-label="Core Services">
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-sm font-extrabold text-slate-900 tracking-tight">What do you need?</h2>
-          <span className="text-[11px] font-bold text-primary flex items-center gap-0.5">
-            Verified Care <ShieldCheck size={13} className="text-primary inline" />
+          <span className="text-[11px] font-bold text-[#0284c7] flex items-center gap-1">
+            Verified Care <ShieldCheck size={14} className="text-[#0284c7] inline" />
           </span>
         </div>
 
@@ -392,115 +389,113 @@ export default function Home({ notes }: { notes?: { voice: string; llm: string }
           {/* Card 1: My Doctor */}
           <Link
             to={say("Connect me with my verified family doctor")}
-            className="flex flex-col items-center justify-center rounded-2xl bg-white p-3 text-center border border-slate-100 shadow-[0_2px_12px_rgba(30,95,168,0.06)] hover:shadow-md transition active:scale-95"
+            className="flex flex-col items-center justify-center rounded-2xl bg-white p-3 text-center border border-slate-100 shadow-[0_2px_10px_rgba(2,132,199,0.06)] hover:shadow-md transition active:scale-95"
           >
-            <div className="grid h-12 w-12 place-items-center rounded-2xl bg-blue-50 text-blue-600 shadow-sm">
-              <Stethoscope size={24} />
+            <div className="grid h-12 w-12 place-items-center rounded-full bg-sky-100 text-[#0284c7] shadow-sm">
+              <Stethoscope size={22} />
             </div>
             <span className="mt-2 text-[11px] font-bold text-slate-800 leading-tight">My Doctor</span>
-            <span className="mt-0.5 text-[9px] font-medium text-slate-400">Consult</span>
+            <span className="mt-0.5 text-[10px] font-medium text-slate-400">Consult</span>
           </Link>
 
           {/* Card 2: Medical Reports */}
           <Link
             to="/brief"
-            className="flex flex-col items-center justify-center rounded-2xl bg-white p-3 text-center border border-slate-100 shadow-[0_2px_12px_rgba(30,95,168,0.06)] hover:shadow-md transition active:scale-95"
+            className="flex flex-col items-center justify-center rounded-2xl bg-white p-3 text-center border border-slate-100 shadow-[0_2px_10px_rgba(2,132,199,0.06)] hover:shadow-md transition active:scale-95"
           >
-            <div className="grid h-12 w-12 place-items-center rounded-2xl bg-emerald-50 text-emerald-600 shadow-sm">
-              <FileText size={24} />
+            <div className="grid h-12 w-12 place-items-center rounded-full bg-emerald-100 text-emerald-600 shadow-sm">
+              <FileText size={22} />
             </div>
             <span className="mt-2 text-[11px] font-bold text-slate-800 leading-tight">Medical Reports</span>
-            <span className="mt-0.5 text-[9px] font-medium text-slate-400">Brief</span>
+            <span className="mt-0.5 text-[10px] font-medium text-slate-400">Brief</span>
           </Link>
 
           {/* Card 3: Find Clinic */}
           <Link
             to={say("Show nearby registered clinics and hospitals")}
-            className="flex flex-col items-center justify-center rounded-2xl bg-white p-3 text-center border border-slate-100 shadow-[0_2px_12px_rgba(30,95,168,0.06)] hover:shadow-md transition active:scale-95"
+            className="flex flex-col items-center justify-center rounded-2xl bg-white p-3 text-center border border-slate-100 shadow-[0_2px_10px_rgba(2,132,199,0.06)] hover:shadow-md transition active:scale-95"
           >
-            <div className="grid h-12 w-12 place-items-center rounded-2xl bg-purple-50 text-purple-600 shadow-sm">
-              <Building2 size={24} />
+            <div className="grid h-12 w-12 place-items-center rounded-full bg-purple-100 text-purple-600 shadow-sm">
+              <Building2 size={22} />
             </div>
             <span className="mt-2 text-[11px] font-bold text-slate-800 leading-tight">Find Clinic</span>
-            <span className="mt-0.5 text-[9px] font-medium text-slate-400">Walk-in</span>
+            <span className="mt-0.5 text-[10px] font-medium text-slate-400">Walk-in</span>
           </Link>
 
-          {/* Card 4: Home Care */}
+          {/* Card 4: Home Visit */}
           <Link
             to={say("I need a certified doctor to visit my home")}
-            className="flex flex-col items-center justify-center rounded-2xl bg-white p-3 text-center border border-slate-100 shadow-[0_2px_12px_rgba(30,95,168,0.06)] hover:shadow-md transition active:scale-95"
+            className="flex flex-col items-center justify-center rounded-2xl bg-white p-3 text-center border border-slate-100 shadow-[0_2px_10px_rgba(2,132,199,0.06)] hover:shadow-md transition active:scale-95"
           >
-            <div className="grid h-12 w-12 place-items-center rounded-2xl bg-amber-50 text-amber-600 shadow-sm">
-              <UserCheck size={24} />
+            <div className="grid h-12 w-12 place-items-center rounded-full bg-amber-100 text-amber-600 shadow-sm">
+              <UserCheck size={22} />
             </div>
             <span className="mt-2 text-[11px] font-bold text-slate-800 leading-tight">Home Visit</span>
-            <span className="mt-0.5 text-[9px] font-medium text-slate-400">Verified</span>
+            <span className="mt-0.5 text-[10px] font-medium text-slate-400">Verified</span>
           </Link>
         </div>
       </section>
 
-      {/* 3. CareSync Health Overview Telemetry Card (Heart Rate, Blood Pressure, Blood Sugar) */}
+      {/* 3. CareSync Health Overview Telemetry (4 individual cards in 2x2 grid matching Image 3) */}
       <section className="px-4 mt-5" aria-label="Health Overview">
         <div className="flex items-center justify-between mb-2.5">
           <h2 className="text-sm font-extrabold text-slate-900 tracking-tight">Health Overview</h2>
-          <span className="text-[10px] font-bold text-slate-400">Live Telemetry</span>
+          <span className="text-[11px] font-bold text-[#0284c7]">Live Telemetry</span>
         </div>
 
-        <div className="rounded-3xl bg-white p-4 border border-slate-100 shadow-[0_4px_16px_rgba(30,95,168,0.06)]">
-          <div className="grid grid-cols-2 gap-3">
-            {/* Heart Rate Metric */}
-            <div className="flex items-center gap-3 rounded-2xl bg-rose-50/70 p-3 border border-rose-100/60">
-              <div className="grid h-10 w-10 place-items-center rounded-xl bg-rose-500 text-white shadow-sm">
-                <Heart size={20} className="animate-pulse" />
-              </div>
-              <div>
-                <p className="text-[10px] font-extrabold uppercase tracking-wider text-rose-700">Heart Rate</p>
-                <div className="flex items-baseline gap-1 mt-0.5">
-                  <span className="text-lg font-black text-slate-900">72</span>
-                  <span className="text-[10px] font-semibold text-slate-500">bpm</span>
-                </div>
+        <div className="grid grid-cols-2 gap-3">
+          {/* Heart Rate Metric */}
+          <div className="rounded-2xl bg-white p-3.5 border border-rose-100/70 shadow-[0_2px_10px_rgba(225,29,72,0.05)] flex items-center gap-3">
+            <div className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-rose-100 text-rose-500 shadow-sm">
+              <Heart size={20} className="fill-rose-500 text-rose-500 animate-pulse" />
+            </div>
+            <div>
+              <p className="text-[9px] font-extrabold uppercase tracking-wider text-rose-500">HEART RATE</p>
+              <div className="flex items-baseline gap-1 mt-0.5">
+                <span className="text-base font-black text-slate-900">72</span>
+                <span className="text-[10px] font-semibold text-slate-500">bpm</span>
               </div>
             </div>
+          </div>
 
-            {/* Blood Pressure Metric */}
-            <div className="flex items-center gap-3 rounded-2xl bg-blue-50/70 p-3 border border-blue-100/60">
-              <div className="grid h-10 w-10 place-items-center rounded-xl bg-blue-600 text-white shadow-sm">
-                <Activity size={20} />
-              </div>
-              <div>
-                <p className="text-[10px] font-extrabold uppercase tracking-wider text-blue-700">Blood Pressure</p>
-                <div className="flex items-baseline gap-1 mt-0.5">
-                  <span className="text-lg font-black text-slate-900">120/80</span>
-                  <span className="text-[10px] font-semibold text-slate-500">mmHg</span>
-                </div>
+          {/* Blood Pressure Metric */}
+          <div className="rounded-2xl bg-white p-3.5 border border-sky-100/70 shadow-[0_2px_10px_rgba(2,132,199,0.05)] flex items-center gap-3">
+            <div className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-sky-100 text-[#0284c7] shadow-sm">
+              <Activity size={20} className="text-[#0284c7]" />
+            </div>
+            <div>
+              <p className="text-[9px] font-extrabold uppercase tracking-wider text-[#0284c7]">BLOOD PRESSURE</p>
+              <div className="flex items-baseline gap-1 mt-0.5">
+                <span className="text-base font-black text-slate-900">120/80</span>
+                <span className="text-[10px] font-semibold text-slate-500">mmHg</span>
               </div>
             </div>
+          </div>
 
-            {/* Blood Sugar Metric */}
-            <div className="flex items-center gap-3 rounded-2xl bg-teal-50/70 p-3 border border-teal-100/60">
-              <div className="grid h-10 w-10 place-items-center rounded-xl bg-teal-600 text-white shadow-sm">
-                <Thermometer size={20} />
-              </div>
-              <div>
-                <p className="text-[10px] font-extrabold uppercase tracking-wider text-teal-700">Blood Sugar</p>
-                <div className="flex items-baseline gap-1 mt-0.5">
-                  <span className="text-lg font-black text-slate-900">90</span>
-                  <span className="text-[10px] font-semibold text-slate-500">mg/dL</span>
-                </div>
+          {/* Blood Sugar Metric */}
+          <div className="rounded-2xl bg-white p-3.5 border border-teal-100/70 shadow-[0_2px_10px_rgba(13,148,136,0.05)] flex items-center gap-3">
+            <div className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-teal-100 text-teal-600 shadow-sm">
+              <Thermometer size={20} className="text-teal-600" />
+            </div>
+            <div>
+              <p className="text-[9px] font-extrabold uppercase tracking-wider text-teal-600">BLOOD SUGAR</p>
+              <div className="flex items-baseline gap-1 mt-0.5">
+                <span className="text-base font-black text-slate-900">90</span>
+                <span className="text-[10px] font-semibold text-slate-500">mg/dL</span>
               </div>
             </div>
+          </div>
 
-            {/* Pill Reminder Metric */}
-            <div className="flex items-center gap-3 rounded-2xl bg-amber-50/70 p-3 border border-amber-100/60">
-              <div className="grid h-10 w-10 place-items-center rounded-xl bg-amber-500 text-white shadow-sm">
-                <Pill size={20} />
-              </div>
-              <div>
-                <p className="text-[10px] font-extrabold uppercase tracking-wider text-amber-700">Daily Pill</p>
-                <div className="flex items-baseline gap-1 mt-0.5">
-                  <span className="text-sm font-black text-slate-900">On Track</span>
-                  <span className="text-[10px] font-semibold text-emerald-600">✓ Done</span>
-                </div>
+          {/* Pill Reminder Metric */}
+          <div className="rounded-2xl bg-white p-3.5 border border-amber-100/70 shadow-[0_2px_10px_rgba(217,119,6,0.05)] flex items-center gap-3">
+            <div className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-amber-100 text-amber-600 shadow-sm">
+              <Pill size={20} className="text-amber-600" />
+            </div>
+            <div>
+              <p className="text-[9px] font-extrabold uppercase tracking-wider text-amber-600">DAILY PILL</p>
+              <div className="flex items-center gap-1.5 mt-0.5">
+                <span className="text-xs font-black text-slate-900 leading-none">On Track</span>
+                <span className="text-[10px] font-bold text-emerald-600 leading-none">✓ Done</span>
               </div>
             </div>
           </div>

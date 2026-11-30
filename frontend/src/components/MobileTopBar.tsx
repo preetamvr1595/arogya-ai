@@ -1,8 +1,11 @@
 import React, { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { Wifi, Battery } from "lucide-react";
 
 export default function MobileTopBar({ dark = false }: { dark?: boolean }) {
-  const [time, setTime] = useState("9:41");
+  const [time, setTime] = useState("22:34");
+  const { pathname } = useLocation();
+  const isHome = pathname === "/";
 
   useEffect(() => {
     const update = () => {
@@ -19,10 +22,16 @@ export default function MobileTopBar({ dark = false }: { dark?: boolean }) {
     return () => clearInterval(t);
   }, []);
 
+  const isDarkBar = dark || isHome;
+
   return (
     <div
       className={`sticky top-0 z-40 flex h-10 w-full items-center justify-between px-6 pt-1 text-xs select-none backdrop-blur-sm transition-colors ${
-        dark ? "bg-slate-950/80 text-white" : "bg-[#eaf2fb]/90 text-slate-800"
+        isHome
+          ? "bg-[#005fb8] text-white"
+          : isDarkBar
+          ? "bg-slate-950/80 text-white"
+          : "bg-[#eaf2fb]/90 text-slate-800"
       }`}
     >
       {/* Time */}

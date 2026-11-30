@@ -24,7 +24,7 @@ export default function BottomNav() {
           </svg>
         </div>
 
-        {/* Elevated Floating Center Mic FAB (Matching Image 2) */}
+        {/* Elevated Floating Center Mic FAB (Matching Image 3) */}
         <div className="absolute left-1/2 -top-5 -translate-x-1/2 z-50">
           <NavLink
             to="/talk"
@@ -32,14 +32,14 @@ export default function BottomNav() {
             className="group relative flex flex-col items-center justify-center outline-none"
           >
             {/* Outer glowing pulsing halo */}
-            <span className="absolute -inset-1 rounded-full bg-gradient-to-tr from-blue-600 via-indigo-500 to-cyan-400 opacity-70 blur-md group-hover:opacity-100 transition duration-300 animate-pulse" />
+            <span className="absolute -inset-1 rounded-full bg-gradient-to-tr from-[#0284c7] via-[#38bdf8] to-blue-600 opacity-60 blur-md group-hover:opacity-90 transition duration-300 animate-pulse" />
 
             {/* Elevated circular Mic button with crisp white ring */}
             <div
-              className={`relative grid h-14 w-14 place-items-center rounded-full ring-4 ring-white shadow-[0_8px_24px_rgba(79,70,229,0.4)] transition-all duration-300 group-hover:scale-105 active:scale-95 ${
+              className={`relative grid h-14 w-14 place-items-center rounded-full ring-4 ring-white shadow-[0_6px_20px_rgba(2,132,199,0.45)] transition-all duration-300 group-hover:scale-105 active:scale-95 ${
                 pathname === "/talk"
-                  ? "bg-gradient-to-tr from-cyan-500 to-blue-600 text-white"
-                  : "bg-gradient-to-tr from-indigo-600 via-blue-600 to-indigo-700 text-white"
+                  ? "bg-gradient-to-tr from-[#0284c7] to-[#0ea5e9] text-white"
+                  : "bg-gradient-to-tr from-[#0284c7] via-[#0369a1] to-[#0284c7] text-white"
               }`}
             >
               <Mic size={26} className="transition-transform group-hover:scale-110" />
@@ -55,7 +55,7 @@ export default function BottomNav() {
             end
             className={({ isActive }) =>
               `flex flex-col items-center gap-1 transition-all ${
-                isActive ? "text-indigo-600 font-bold scale-105" : "hover:text-slate-600"
+                isActive ? "text-[#0284c7] font-bold scale-105" : "hover:text-slate-600"
               }`
             }
           >
@@ -74,7 +74,7 @@ export default function BottomNav() {
             }}
             className={({ isActive }) =>
               `flex flex-col items-center gap-1 transition-all mr-6 ${
-                isActive && pathname !== "/talk" ? "text-indigo-600 font-bold scale-105" : "hover:text-slate-600"
+                isActive && pathname !== "/talk" ? "text-[#0284c7] font-bold scale-105" : "hover:text-slate-600"
               }`
             }
           >
@@ -90,7 +90,7 @@ export default function BottomNav() {
             to="/brief"
             className={({ isActive }) =>
               `flex flex-col items-center gap-1 transition-all ml-6 ${
-                isActive ? "text-indigo-600 font-bold scale-105" : "hover:text-slate-600"
+                isActive ? "text-[#0284c7] font-bold scale-105" : "hover:text-slate-600"
               }`
             }
           >
@@ -103,7 +103,7 @@ export default function BottomNav() {
             to="/me"
             className={({ isActive }) =>
               `flex flex-col items-center gap-1 transition-all ${
-                isActive ? "text-indigo-600 font-bold scale-105" : "hover:text-slate-600"
+                isActive ? "text-[#0284c7] font-bold scale-105" : "hover:text-slate-600"
               }`
             }
           >

@@ -45,7 +45,7 @@ export default function ArogyaOnboarding({ onComplete }: ArogyaOnboardingProps) 
     const endY = e.changedTouches[0].clientY;
     const diff = startY - endY;
     if (diff > 40) {
-      if (step === "splash") setStep("intro");
+      if (step === "splash") setStep("auth");
       else if (step === "intro") setStep("auth");
     }
     setStartY(null);
@@ -141,75 +141,57 @@ export default function ArogyaOnboarding({ onComplete }: ArogyaOnboardingProps) 
     <div
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
-      className="fixed inset-0 z-50 flex flex-col justify-between overflow-hidden bg-white text-slate-800 select-none"
+      className="absolute inset-0 z-50 flex flex-col justify-between overflow-hidden bg-white text-slate-800 select-none"
     >
       {/* ─────────────────────────────────────────────────────────────
-          STAGE 1: FIRST LAUNCH SCREEN (MATCHING REFERENCE DESIGN)
-          White background, soft sky-blue corner waves, medical crosses,
-          centered Arogya Connect motion logo, headline, SWIPE UP TO ENTER
+          STAGE 1: OFFICIAL AROGYA CONNECT LAUNCH SPLASH SCREEN
+          (Exact pixel-perfect match to Reference Image 2:
+           White canvas, ethereal sky-blue fluid waves, floating crosses,
+           concentric orbital glowing rings, official A+ Arogya Connect logo,
+           and SWIPE UP TO ENTER)
          ───────────────────────────────────────────────────────────── */}
       {step === "splash" && (
-        <div className="relative flex-1 flex flex-col justify-between items-center px-6 py-10 transition-all duration-700 ease-out animate-fadeIn">
+        <div
+          onClick={() => setStep("auth")}
+          className="relative flex-1 flex flex-col justify-between items-center px-6 py-12 transition-all duration-700 ease-out animate-fadeIn cursor-pointer"
+        >
           <DecorativeWaves />
 
-          {/* Top brand pill */}
-          <div className="relative z-10 flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-50/90 border border-blue-100 shadow-sm mt-1">
-            <span className="h-2 w-2 rounded-full bg-[#0284c7] animate-ping" />
-            <span className="text-[11px] font-extrabold tracking-wider text-[#0369a1] uppercase">
-              Arogya Connect · Voice AI
+          {/* Top spacer to balance vertical layout */}
+          <div className="h-6 w-full pointer-events-none" />
+
+          {/* Center Stage: Glowing Concentric Orbital Rings + Official Logo */}
+          <div className="relative z-10 flex flex-col items-center justify-center my-auto w-full max-w-xs">
+            {/* Ambient Cyan Aura */}
+            <div className="absolute w-72 h-72 rounded-full bg-cyan-400/15 blur-3xl pointer-events-none animate-pulse" />
+
+            {/* Glowing Concentric Orbital Rings */}
+            <div className="absolute w-64 h-64 rounded-full border border-sky-200/50 pointer-events-none" />
+            <div className="absolute w-72 h-72 rounded-full border border-cyan-300/30 pointer-events-none animate-[spin_20s_linear_infinite]" />
+
+            {/* Glowing Lower Lens Flare Ellipse (Matching Image 2) */}
+            <div className="absolute top-[68%] w-64 h-14 rounded-[100%] border border-cyan-400/70 shadow-[0_0_20px_rgba(56,189,248,0.7)] pointer-events-none -rotate-2" />
+
+            {/* Official Arogya Connect Logo with Audio Pulse Wave */}
+            <div className="relative z-10 py-6 px-2 flex items-center justify-center">
+              <img
+                src="/logo-full-transparent.png"
+                alt="Arogya Connect"
+                className="w-72 max-w-[90%] object-contain drop-shadow-[0_4px_16px_rgba(2,132,199,0.18)]"
+              />
+            </div>
+          </div>
+
+          {/* Bottom Area: Animated Double Chevron Up + SWIPE UP TO ENTER */}
+          <div className="relative z-10 flex flex-col items-center gap-2 pb-4">
+            <div className="flex flex-col items-center -space-y-2 animate-bounce">
+              <ChevronUp size={30} className="text-[#0284c7] stroke-[3]" />
+              <ChevronUp size={22} className="text-[#38bdf8]/80 stroke-[3]" />
+            </div>
+            <span className="text-[12px] font-black uppercase tracking-[0.26em] text-[#0369a1] transition-colors">
+              Swipe Up to Enter
             </span>
-          </div>
-
-          {/* Center: Headline + Motion Logo */}
-          <div className="relative z-10 flex flex-col items-center justify-center my-auto text-center max-w-sm">
-            <div className="mb-7 space-y-1">
-              <h1 className="text-3xl font-black tracking-tight text-slate-900 leading-tight">
-                A new era of <br />
-                <span className="bg-gradient-to-r from-[#0284c7] via-[#0ea5e9] to-[#38bdf8] bg-clip-text text-transparent">
-                  Healthcare is here
-                </span>
-              </h1>
-              <p className="text-xs font-semibold text-slate-500 max-w-xs mx-auto">
-                Next-generation voice AI for intelligent, calm & compassionate care.
-              </p>
-            </div>
-
-            {/* Central Animated Logo */}
-            <div
-              onClick={() => setStep("intro")}
-              className="relative p-7 rounded-full bg-white/90 border border-blue-100 shadow-[0_12px_40px_rgba(14,165,233,0.18)] cursor-pointer group hover:scale-105 active:scale-95 transition-all duration-300"
-            >
-              <div className="absolute inset-0 rounded-full bg-cyan-400/20 blur-2xl animate-pulse pointer-events-none" />
-              <ArogyaMotionLogo size={118} animated glow />
-            </div>
-
-            <div className="mt-7 flex items-center gap-1.5 text-xs font-bold text-[#0284c7]">
-              <Sparkles size={14} className="text-[#0ea5e9] animate-spin" />
-              <span>Voice-first clinical assistance</span>
-            </div>
-          </div>
-
-          {/* Bottom: SWIPE UP TO ENTER & Footer */}
-          <div className="relative z-10 flex flex-col items-center gap-4">
-            <div
-              onClick={() => setStep("intro")}
-              className="flex flex-col items-center gap-1.5 cursor-pointer group text-slate-500 hover:text-[#0284c7] transition-all"
-              aria-label="Swipe up to enter"
-            >
-              <div className="flex flex-col items-center -space-y-1.5 animate-bounce">
-                <ChevronUp size={22} className="text-[#0284c7]" />
-                <ChevronUp size={16} className="text-[#38bdf8]/70" />
-              </div>
-              <span className="text-[11px] font-black uppercase tracking-[0.22em] text-slate-400 group-hover:text-[#0284c7] transition-colors">
-                Swipe Up to Enter
-              </span>
-            </div>
-
-            {/* Bottom brand footer */}
-            <div className="flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-500 pt-1">
-              <ShieldCheck size={16} className="text-[#0284c7]" />
-              <span>Your Health. Our Priority.</span>
-            </div>
+            <div className="w-16 h-0.5 bg-gradient-to-r from-transparent via-[#0284c7] to-transparent rounded-full mt-0.5" />
           </div>
         </div>
       )}
@@ -530,7 +512,7 @@ export default function ArogyaOnboarding({ onComplete }: ArogyaOnboardingProps) 
           Clean light background with dark glowing particles
          ───────────────────────────────────────────────────────────── */}
       {step === "awakening" && (
-        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center p-6 text-center animate-fadeIn bg-white text-slate-800">
+        <div className="absolute inset-0 z-50 flex flex-col items-center justify-center p-6 text-center animate-fadeIn bg-white text-slate-800">
           <DecorativeWaves />
 
           {/* Awakening Voice AI Particle Orb */}

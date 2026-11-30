@@ -1,3 +1,5 @@
+
+
 import { useEffect, useState } from "react";
 import { BrowserRouter, Route, Routes, useLocation, Link, useNavigate } from "react-router-dom";
 import Home from "./pages/Home";
@@ -16,39 +18,53 @@ import { auth } from "./services/auth";
 
 type Cfg = { gemini: boolean; sarvam: boolean; demo_mode: boolean; notes: { voice: string; llm: string } };
 
-function Shell({ cfg, down }: { cfg: Cfg | null; down: boolean }) {
+function Shell({
+  cfg,
+  down,
+  splash,
+  onSplashEnter,
+}: {
+  cfg: Cfg | null;
+  down: boolean;
+  splash: boolean;
+  onSplashEnter: (target?: "/" | "/talk") => void;
+}) {
   const { pathname } = useLocation();
   const wide = pathname.startsWith("/admin");
-  const showNav = !pathname.startsWith("/talk") && !wide;
+  const showNav = !pathname.startsWith("/talk") && !wide && !splash;
   return (
     <div className={`phone ${wide ? "wide" : ""}`}>
-      {!wide && <MobileTopBar dark={false} />}
+      {!wide && !splash && <MobileTopBar dark={false} />}
       {down && (
         <p role="alert" className="bg-red-600 p-2 text-center text-sm text-white">
           Can't reach the Arogya Connect server. Start the API (see README) and refresh.
         </p>
       )}
       <div className="flex-1 w-full overflow-y-auto overflow-x-hidden relative flex flex-col">
-        <Routes>
-          <Route path="/" element={<Home notes={cfg?.notes} />} />
-          <Route path="/talk" element={<Talk cfg={cfg ?? { sarvam: false, gemini: false }} />} />
-          <Route path="/visit/:id" element={<Visit />} />
-          <Route path="/doctor" element={<Doctor />} />
-          <Route path="/admin" element={<Admin />} />
-          <Route path="/me" element={<Profile />} />
-          <Route path="/brief" element={<Brief />} />
-          <Route
-            path="*"
-            element={
-              <p className="p-6">
-                Page not found.{" "}
-                <Link className="font-semibold text-primary underline" to="/">
-                  Go home
-                </Link>
-              </p>
-            }
-          />
-        </Routes>
+        {splash ? (
+          <ArogyaSplash onEnter={onSplashEnter} />
+        ) : (
+          <Routes>
+            <Route path="/" element={<Home notes={cfg?.notes} />} />
+            <Route path="/talk" element={<Talk cfg={cfg ?? { sarvam: false, gemini: false }} />} />
+            <Route path="/visit/:id" element={<Visit />} />
+            <Route path="/doctor" element={<Doctor />} />
+            <Route path="/admin" element={<Admin />} />
+            <Route path="/me" element={<Profile />} />
+            <Route path="/brief" element={<Brief />} />
+            <Route
+              path="*"
+              element={
+                <p className="p-6">
+                  Page not found.{" "}
+                  <Link className="font-semibold text-primary underline" to="/">
+                    Go home
+                  </Link>
+                </p>
+              }
+            />
+          </Routes>
+        )}
       </div>
       {showNav && <BottomNav />}
     </div>
@@ -82,12 +98,7 @@ function MainApp() {
     navigate(target);
   };
 
-  return (
-    <>
-      {splash && <ArogyaSplash onEnter={handleSplashEnter} />}
-      <Shell cfg={cfg} down={down} />
-    </>
-  );
+  return <Shell cfg={cfg} down={down} splash={splash} onSplashEnter={handleSplashEnter} />;
 }
 
 export default function App() {
