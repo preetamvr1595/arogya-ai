@@ -6,9 +6,9 @@ export default function BottomNav() {
   const { pathname } = useLocation();
 
   return (
-    <div className="relative w-full z-40 shrink-0 select-none bg-transparent">
+    <div className="relative w-full z-40 shrink-0 select-none bg-transparent overflow-visible">
       {/* Container with exact height of bottom bar */}
-      <div className="relative w-full h-[76px]">
+      <div className="relative w-full h-[76px] overflow-visible">
         {/* Solid White Background with Scooped Notch SVG */}
         <div className="absolute inset-0 top-0 w-full h-[76px] pointer-events-none">
           <svg

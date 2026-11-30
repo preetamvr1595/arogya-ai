@@ -33,14 +33,14 @@ function Shell({
   const wide = pathname.startsWith("/admin");
   const showNav = !pathname.startsWith("/talk") && !wide && !splash;
   return (
-    <div className={`phone ${wide ? "wide" : ""}`}>
+    <div id="arogya-phone" className={`phone ${wide ? "wide" : ""}`}>
       {!wide && !splash && <MobileTopBar dark={false} />}
       {down && (
         <p role="alert" className="bg-red-600 p-2 text-center text-sm text-white">
           Can't reach the Arogya Connect server. Start the API (see README) and refresh.
         </p>
       )}
-      <div className="flex-1 w-full overflow-y-auto overflow-x-hidden relative flex flex-col">
+      <div className="flex-1 w-full overflow-y-auto overflow-x-hidden relative flex flex-col z-0">
         {splash ? (
           <ArogyaSplash onEnter={onSplashEnter} />
         ) : (

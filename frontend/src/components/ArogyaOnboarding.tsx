@@ -512,7 +512,7 @@ export default function ArogyaOnboarding({ onComplete }: ArogyaOnboardingProps) 
           Clean light background with dark glowing particles
          ───────────────────────────────────────────────────────────── */}
       {step === "awakening" && (
-        <div className="absolute inset-0 z-50 flex flex-col items-center justify-center p-6 text-center animate-fadeIn bg-white text-slate-800">
+        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center p-6 text-center animate-fadeIn bg-white text-slate-800">
           <DecorativeWaves />
 
           {/* Awakening Voice AI Particle Orb */}

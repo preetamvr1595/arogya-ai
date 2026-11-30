@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link, useNavigate } from "react-router-dom";
 import {
   Bell,
@@ -774,89 +775,98 @@ export default function Home({ notes }: { notes?: { voice: string; llm: string }
         </div>
       </footer>
 
-      {/* Notifications Slide-Up Modal */}
-      {showNotifications && (
-        <div
-          className="absolute inset-0 z-50 bg-black/40 backdrop-blur-sm flex flex-col justify-end animate-fadeIn"
-          onClick={(e) => { if (e.target === e.currentTarget) setShowNotifications(false); }}
-        >
-          <div className="bg-white rounded-t-3xl max-h-[75%] flex flex-col overflow-hidden shadow-2xl border-t border-slate-100">
-            {/* Modal Header */}
-            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
-              <div className="flex items-center gap-2">
-                <div className="grid h-8 w-8 place-items-center rounded-xl bg-blue-100 text-[#0284c7]">
-                  <Bell size={15} />
-                </div>
-                <div>
-                  <h3 className="font-black text-sm text-slate-900 leading-none">Notifications</h3>
-                  <p className="text-[10px] text-slate-500 mt-0.5">
-                    {notifications.filter((n) => !n.read).length} unread
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => setNotifications((prev) => prev.map((n) => ({ ...n, read: true })))}
-                  className="text-[11px] font-bold text-[#0284c7] hover:underline"
-                >
-                  Mark all read
-                </button>
-                <button
-                  onClick={() => setShowNotifications(false)}
-                  className="grid h-8 w-8 place-items-center rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 transition"
-                >
-                  <X size={16} />
-                </button>
-              </div>
-            </div>
-
-            {/* Notification Feed */}
-            <div className="flex-1 overflow-y-auto divide-y divide-slate-50">
-              {notifications.length === 0 ? (
-                <div className="text-center py-10">
-                  <div className="inline-grid h-12 w-12 place-items-center rounded-2xl bg-blue-50 text-[#0284c7] mb-3">
-                    <Bell size={22} />
+      {/* Notifications Slide-Up Modal Portal (Rendered directly into #arogya-phone to fully cover and prevent BottomNav clashes) */}
+      {showNotifications &&
+        createPortal(
+          <div
+            className="absolute inset-0 z-[70] bg-black/50 backdrop-blur-sm flex flex-col justify-end animate-fadeIn"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setShowNotifications(false);
+            }}
+          >
+            <div className="bg-white rounded-t-3xl max-h-[82%] flex flex-col overflow-hidden shadow-2xl border-t border-slate-100 animate-slideUp">
+              {/* Modal Header */}
+              <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 shrink-0">
+                <div className="flex items-center gap-2.5">
+                  <div className="grid h-8 w-8 place-items-center rounded-xl bg-sky-100 text-[#0284c7]">
+                    <Bell size={16} />
                   </div>
-                  <p className="text-sm font-bold text-slate-700">All caught up!</p>
-                  <p className="text-xs text-slate-500 mt-0.5">No new notifications</p>
+                  <div>
+                    <h3 className="font-black text-sm text-slate-900 leading-none">Notifications</h3>
+                    <p className="text-[10px] text-slate-500 mt-1">
+                      {notifications.filter((n) => !n.read).length} unread updates
+                    </p>
+                  </div>
                 </div>
-              ) : (
-                notifications.map((n) => (
-                  <div
-                    key={n.id}
-                    onClick={() =>
-                      setNotifications((prev) =>
-                        prev.map((item) => item.id === n.id ? { ...item, read: true } : item)
-                      )
-                    }
-                    className={`flex items-start gap-3 px-5 py-4 cursor-pointer transition ${
-                      n.read ? "bg-white" : "bg-blue-50/60"
-                    }`}
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setNotifications((prev) => prev.map((n) => ({ ...n, read: true })))}
+                    className="text-[11px] font-bold text-[#0284c7] hover:underline px-1"
                   >
-                    <div
-                      className={`mt-0.5 h-2 w-2 rounded-full shrink-0 ${
-                        n.read ? "bg-slate-300" : "bg-[#0284c7] animate-pulse"
-                      }`}
-                    />
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-2">
-                        <p className={`text-xs font-bold truncate ${n.read ? "text-slate-700" : "text-slate-900"}`}>
-                          {n.title}
-                        </p>
-                        <span className="text-[10px] text-slate-400 shrink-0">{n.time}</span>
-                      </div>
-                      <p className="text-[11px] text-slate-500 leading-relaxed mt-0.5">{n.body}</p>
-                      <span className="inline-block mt-1 rounded-full bg-blue-100 text-[#0284c7] text-[10px] font-bold px-2 py-0.5">
-                        {n.tag}
-                      </span>
+                    Mark all read
+                  </button>
+                  <button
+                    onClick={() => setShowNotifications(false)}
+                    className="grid h-8 w-8 place-items-center rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 transition"
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+              </div>
+
+              {/* Notification Feed with ample bottom padding so no notification or badge is cut */}
+              <div className="flex-1 overflow-y-auto divide-y divide-slate-100 pb-10">
+                {notifications.length === 0 ? (
+                  <div className="text-center py-12">
+                    <div className="inline-grid h-12 w-12 place-items-center rounded-2xl bg-blue-50 text-[#0284c7] mb-3">
+                      <Bell size={22} />
                     </div>
+                    <p className="text-sm font-bold text-slate-700">All caught up!</p>
+                    <p className="text-xs text-slate-500 mt-0.5">No new notifications</p>
                   </div>
-                ))
-              )}
+                ) : (
+                  notifications.map((n) => (
+                    <div
+                      key={n.id}
+                      onClick={() =>
+                        setNotifications((prev) =>
+                          prev.map((item) => (item.id === n.id ? { ...item, read: true } : item))
+                        )
+                      }
+                      className={`flex items-start gap-3 px-5 py-4 cursor-pointer transition ${
+                        n.read ? "bg-white hover:bg-slate-50" : "bg-sky-50/60 hover:bg-sky-50"
+                      }`}
+                    >
+                      <div
+                        className={`mt-1.5 h-2 w-2 rounded-full shrink-0 ${
+                          n.read ? "bg-slate-300" : "bg-[#0284c7] animate-pulse"
+                        }`}
+                      />
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className={`text-xs font-bold truncate ${n.read ? "text-slate-700" : "text-slate-900"}`}>
+                            {n.title}
+                          </p>
+                          <span className="text-[10px] text-slate-400 shrink-0">{n.time}</span>
+                        </div>
+                        <p className="text-[11px] text-slate-600 leading-relaxed mt-1">{n.body}</p>
+                        <div className="mt-2 flex items-center gap-2">
+                          <span className="rounded-full bg-sky-100 text-[#0284c7] text-[10px] font-bold px-2.5 py-0.5">
+                            {n.tag}
+                          </span>
+                          {!n.read && (
+                            <span className="text-[10px] font-bold text-emerald-600">● Unread</span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.getElementById("arogya-phone") || document.body
+        )}
     </div>
   );
 }
