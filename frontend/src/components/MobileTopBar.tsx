@@ -5,7 +5,7 @@ import { Wifi, Battery } from "lucide-react";
 export default function MobileTopBar({ dark = false }: { dark?: boolean }) {
   const [time, setTime] = useState("22:34");
   const { pathname } = useLocation();
-  const isHome = pathname === "/";
+  const isBlueHeader = pathname === "/" || pathname === "/me";
 
   useEffect(() => {
     const update = () => {
@@ -22,12 +22,12 @@ export default function MobileTopBar({ dark = false }: { dark?: boolean }) {
     return () => clearInterval(t);
   }, []);
 
-  const isDarkBar = dark || isHome;
+  const isDarkBar = dark || isBlueHeader;
 
   return (
     <div
       className={`sticky top-0 z-40 flex h-10 w-full items-center justify-between px-6 pt-1 text-xs select-none backdrop-blur-sm transition-colors ${
-        isHome
+        isBlueHeader
           ? "bg-[#005fb8] text-white"
           : isDarkBar
           ? "bg-slate-950/80 text-white"
