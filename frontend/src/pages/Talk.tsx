@@ -514,54 +514,70 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
   ];
 
   return (
-    <div className="relative min-h-screen bg-gradient-to-b from-[#eaf2fb] via-[#e2edfa] to-[#d8e8f8] text-slate-800 flex flex-col justify-between overflow-hidden selection:bg-cyan-500/30">
+    <div className="relative min-h-screen bg-gradient-to-b from-[#eaf4fe] via-[#f0f7ff] to-[#e4f0fc] text-slate-800 flex flex-col justify-between overflow-hidden selection:bg-cyan-500/30">
       {/* Background ambient lighting glow */}
       <div
         className="pointer-events-none absolute inset-0 z-0"
         style={{
           backgroundImage:
-            "radial-gradient(circle at 50% 25%, rgba(56, 189, 248, 0.22) 0%, transparent 60%), radial-gradient(circle at 50% 85%, rgba(14, 165, 233, 0.14) 0%, transparent 65%)",
+            "radial-gradient(circle at 50% 25%, rgba(56, 189, 248, 0.18) 0%, transparent 60%), radial-gradient(circle at 50% 85%, rgba(14, 165, 233, 0.12) 0%, transparent 65%)",
         }}
       />
 
-      {/* Top Bar: Dashboard Link + Camera Quick Action + 3-Dot Button */}
-      <header className="relative z-20 flex items-center justify-between px-4 py-3 bg-white/85 backdrop-blur-xl border-b border-blue-100 shadow-sm">
-        <Link
-          to="/"
-          aria-label="Patient Dashboard"
-          className="flex items-center gap-1.5 rounded-2xl bg-blue-50/90 px-3.5 py-1.5 text-xs font-black text-[#0369a1] hover:bg-blue-100 active:scale-95 transition border border-blue-200/80 shadow-sm"
-        >
-          <HomeIcon size={16} className="text-[#0284c7]" />
-          <span>Home</span>
-        </Link>
+      {/* Medical Cross Watermarks (Matching Brand Theme) */}
+      <div className="absolute top-28 right-6 text-sky-200/60 font-black text-2xl pointer-events-none select-none z-0">
+        +
+      </div>
+      <div className="absolute bottom-40 left-5 text-sky-200/50 font-black text-xl pointer-events-none select-none z-0">
+        +
+      </div>
+      <div className="absolute top-64 left-6 text-sky-200/40 font-black text-lg pointer-events-none select-none z-0">
+        +
+      </div>
 
-        <div className="flex items-center gap-2">
-          <Logo size={28} />
-          <div className="text-center">
-            <h1 className="text-sm font-black tracking-tight text-slate-900 leading-none">Arogya<span className="text-[#0284c7]"> Connect</span></h1>
-            <span className="text-[10px] font-bold text-[#0369a1]">Voice & Vision AI</span>
-          </div>
-        </div>
-
-        {/* Right Actions: Camera Button + 3-Dotted Menu */}
-        <div className="flex items-center gap-1.5">
-          <button
-            onClick={() => setShowCamera(true)}
-            aria-label="Open Camera"
-            className="grid h-9 w-9 place-items-center rounded-2xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 active:scale-95 transition border border-emerald-200 shadow-sm"
-            title="Show visible symptom to Arogya"
+      {/* Floating Top Bar (Pixel-perfect match to Reference Image 2) */}
+      <header className="relative z-20 px-3.5 pt-2 select-none">
+        <div className="rounded-full bg-white shadow-[0_4px_20px_rgba(30,95,168,0.08)] border border-slate-100 px-3 py-2 flex items-center justify-between">
+          {/* Left: Home Pill Button */}
+          <Link
+            to="/"
+            aria-label="Home Dashboard"
+            className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold text-[#0284c7] hover:bg-sky-50 active:scale-95 transition"
           >
-            <Camera size={16} />
-          </button>
+            <HomeIcon size={17} className="text-[#0284c7]" />
+            <span className="text-[13px] font-bold">Home</span>
+          </Link>
 
-          <div className="relative">
+          {/* Center: Official Logo + ArogyaAI Branding */}
+          <div className="flex items-center gap-2">
+            <Logo size={28} />
+            <div className="leading-tight text-left">
+              <h1 className="text-sm font-black text-slate-900 tracking-tight">
+                Arogya<span className="text-[#0284c7]">AI</span>
+              </h1>
+              <p className="text-[9px] font-semibold text-slate-500">Voice & Vision AI</p>
+            </div>
+          </div>
+
+          {/* Right: Camera Button + 3-Dot Options */}
+          <div className="flex items-center gap-1.5">
             <button
-              onClick={() => setShowMenu((prev) => !prev)}
-              aria-label="Options Menu"
-              className="grid h-9 w-9 place-items-center rounded-2xl bg-white text-slate-700 hover:bg-slate-100 active:scale-95 transition border border-slate-200 shadow-sm"
+              onClick={() => setShowCamera(true)}
+              aria-label="Open Camera"
+              className="grid h-9 w-9 place-items-center rounded-full bg-emerald-50 text-emerald-600 hover:bg-emerald-100 active:scale-95 transition border border-emerald-100/80 shadow-sm"
+              title="Show visible symptom to ArogyaAI"
             >
-              <MoreVertical size={18} />
+              <Camera size={17} />
             </button>
+
+            <div className="relative">
+              <button
+                onClick={() => setShowMenu((prev) => !prev)}
+                aria-label="Options Menu"
+                className="grid h-9 w-9 place-items-center rounded-full bg-slate-50 text-slate-700 hover:bg-slate-100 active:scale-95 transition border border-slate-100 shadow-sm"
+              >
+                <MoreVertical size={18} />
+              </button>
 
             {/* Dropdown Menu */}
             {showMenu && (
@@ -657,7 +673,8 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
             )}
           </div>
         </div>
-      </header>
+      </div>
+    </header>
 
       {/* Main Center Stage: 12,000 Particle Speaking Orb + Live Captions + Real-time Status Badge */}
       <main className="relative z-10 flex-1 flex flex-col items-center justify-center px-4 py-2 text-center my-auto w-full max-w-2xl mx-auto">
@@ -827,55 +844,69 @@ export default function Talk({ cfg }: { cfg: { sarvam: boolean; gemini: boolean 
         )}
       </main>
 
-      {/* Bottom Controls Bar: 3 Core Buttons
-          [ Chat in Left ]  [ Mic On/Off in Middle ]  [ Stop Conversation in Right ] */}
-      <footer className="relative z-20 pb-8 pt-4 px-6 bg-gradient-to-t from-[#d8e8f8] via-[#e2edfa]/90 to-transparent">
-        <div className="flex items-center justify-center gap-7 max-w-xs mx-auto">
+      {/* Bottom Controls Bar: 3 Core Buttons Matching Reference Image 1 exactly
+          [ Chat (left) ]  [ Concentric Glowing Mic: Tap to Speak (middle) ]  [ Stop (right) ] */}
+      <footer className="relative z-20 pb-8 pt-3 px-6">
+        <div className="flex items-end justify-center gap-7 max-w-xs mx-auto">
           {/* 1. Left: Chat Button */}
           <button
             onClick={() => setShowChatDrawer(true)}
             aria-label="Open Chat Drawer"
-            className="group flex flex-col items-center gap-1 active:scale-95 transition cursor-pointer"
+            className="group flex flex-col items-center gap-1.5 active:scale-95 transition cursor-pointer"
           >
-            <div className="grid h-12 w-12 place-items-center rounded-full bg-white border border-blue-200 text-slate-700 shadow-md group-hover:bg-blue-50 group-hover:text-[#0284c7] transition">
-              <MessageSquare size={20} />
+            <div className="grid h-14 w-14 place-items-center rounded-full bg-white shadow-[0_4px_16px_rgba(30,95,168,0.08)] border border-slate-100 text-slate-700 group-hover:bg-slate-50 transition ring-4 ring-white/80">
+              <MessageSquare size={22} className="text-slate-700" />
             </div>
-            <span className="text-[10px] font-bold text-slate-600 group-hover:text-[#0284c7]">Chat</span>
+            <span className="text-xs font-bold text-slate-700">Chat</span>
           </button>
 
-          {/* 2. Middle: Mic On/Off Button */}
+          {/* 2. Middle: Concentric Glowing Mic - Tap to Speak */}
           <button
             onClick={toggleMic}
-            aria-label={voice.listening ? "Turn off Mic" : "Turn on Mic"}
-            className="group relative flex flex-col items-center gap-1 active:scale-90 transition cursor-pointer"
+            aria-label={voice.listening ? "Turn off Mic" : "Tap to Speak"}
+            className="group relative flex flex-col items-center gap-2 active:scale-95 transition cursor-pointer"
           >
-            {voice.listening && (
-              <span className="absolute -inset-1 rounded-full bg-cyan-400/50 blur-md animate-ping" />
-            )}
-            <div
-              className={`relative grid h-16 w-16 place-items-center rounded-full shadow-2xl transition-all duration-300 ${
-                voice.listening
-                  ? "bg-gradient-to-tr from-[#0284c7] to-cyan-400 text-white shadow-cyan-500/50 scale-105"
-                  : "bg-gradient-to-tr from-[#0284c7] to-[#0ea5e9] text-white shadow-blue-500/40 hover:brightness-110"
-              }`}
-            >
-              <Mic size={28} className={voice.listening ? "animate-pulse" : ""} />
+            {/* Concentric Glowing Orbital Rings */}
+            <div className="relative grid place-items-center">
+              {/* Outer soft glowing ring */}
+              <span
+                className={`absolute h-24 w-24 rounded-full bg-sky-200/50 transition-all duration-500 ${
+                  voice.listening ? "scale-110 animate-ping opacity-80" : "animate-pulse opacity-60"
+                }`}
+              />
+              {/* Middle glowing ring */}
+              <span
+                className={`absolute h-20 w-20 rounded-full bg-sky-300/40 transition-all duration-300 ${
+                  voice.listening ? "scale-105" : ""
+                }`}
+              />
+
+              {/* Elevated circular Mic button with crisp white ring */}
+              <div
+                className={`relative grid h-16 w-16 place-items-center rounded-full ring-4 ring-white shadow-[0_6px_24px_rgba(2,132,199,0.45)] transition-all duration-300 ${
+                  voice.listening
+                    ? "bg-gradient-to-tr from-[#0284c7] to-cyan-400 text-white scale-105"
+                    : "bg-[#0284c7] hover:bg-[#0369a1] text-white"
+                }`}
+              >
+                <Mic size={28} className={voice.listening ? "animate-pulse" : ""} />
+              </div>
             </div>
-            <span className="text-[11px] font-extrabold text-[#0369a1]">
-              {voice.listening ? "Listening" : "Tap to Speak"}
+            <span className="text-xs font-extrabold text-[#0284c7]">
+              {voice.listening ? "Listening..." : "Tap to Speak"}
             </span>
           </button>
 
-          {/* 3. Right: Stop Conversation Button */}
+          {/* 3. Right: Stop Button */}
           <button
             onClick={stopConversation}
             aria-label="Stop Conversation"
-            className="group flex flex-col items-center gap-1 active:scale-95 transition cursor-pointer"
+            className="group flex flex-col items-center gap-1.5 active:scale-95 transition cursor-pointer"
           >
-            <div className="grid h-12 w-12 place-items-center rounded-full bg-red-50 border border-red-200 text-red-600 shadow-md group-hover:bg-red-100 group-hover:text-red-700 transition">
-              <Square size={18} fill="currentColor" />
+            <div className="grid h-14 w-14 place-items-center rounded-full bg-white shadow-[0_4px_16px_rgba(30,95,168,0.08)] border border-rose-100 ring-4 ring-rose-50 text-red-600 group-hover:bg-rose-50 transition">
+              <Square size={18} fill="#dc2626" className="text-red-600 rounded-sm" />
             </div>
-            <span className="text-[10px] font-bold text-red-600 group-hover:text-red-700">Stop</span>
+            <span className="text-xs font-bold text-slate-700">Stop</span>
           </button>
         </div>
       </footer>
