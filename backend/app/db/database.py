@@ -13,6 +13,10 @@ db_url = settings.database_url
 if db_url.startswith("sqlite:///./") or db_url in ("sqlite:///arogyaai.db", "sqlite://arogyaai.db"):
     db_file = Path(__file__).resolve().parent.parent.parent / "arogyaai.db"
     db_url = f"sqlite:///{db_file.as_posix()}"
+elif db_url.startswith("postgres://"):
+    db_url = db_url.replace("postgres://", "postgresql+psycopg2://", 1)
+elif db_url.startswith("postgresql://") and not db_url.startswith("postgresql+"):
+    db_url = db_url.replace("postgresql://", "postgresql+psycopg2://", 1)
 
 connect_args = {"check_same_thread": False} if db_url.startswith("sqlite") else {}
 engine = create_engine(db_url, connect_args=connect_args, pool_pre_ping=True)
